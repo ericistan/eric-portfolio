@@ -10,7 +10,7 @@ const NotFound = ({ heading = "Page not found", message }) => (
         <p className="mb-8 md:text-md">
           {message ?? "The page you're looking for doesn't exist or has moved."}
         </p>
-        <Link to="/" className="font-semibold text-accent underline underline-offset-4">
+        <Link to="/" className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4">
           Back to home
         </Link>
       </div>

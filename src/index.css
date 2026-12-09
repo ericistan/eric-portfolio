@@ -187,6 +187,31 @@ p {
   opacity: 0;
 }
 
+/* Same script: desktop gets the live badge, so the flat card never shows. */
+.lanyard-live [data-flat-card] {
+  opacity: 0;
+}
+
+/* Badge placeholder for slow loads. Waits 400ms so fast loads never see it,
+   then breathes until the badge arrives. Only rendered where motion is on. */
+.badge-skeleton {
+  animation:
+    badge-skeleton-in 300ms cubic-bezier(0.23, 1, 0.32, 1) 400ms backwards,
+    badge-skeleton-pulse 1600ms ease-in-out 700ms infinite alternate;
+}
+
+@keyframes badge-skeleton-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes badge-skeleton-pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+
 /* How I work step icons. Rest frame by default; the hover sequence only
    runs where hover exists and motion is allowed. Delays sit on the hover
    state only, so leaving reverses immediately. */

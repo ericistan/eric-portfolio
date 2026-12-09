@@ -13,6 +13,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import Navbar from "./components/Navbar.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import { useSafeReducedMotion } from "./lib/useSafeReducedMotion";
+import { LIVE_QUERY } from "./lib/lanyardQuery";
 import interFont from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import jetbrainsMonoFont from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url";
 import dDinFont from "./assets/fonts/D-DIN.woff2?url";
@@ -41,12 +42,12 @@ export const Layout = ({ children }) => (
       <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
       <link rel="shortcut icon" href="/favicon.ico" />
       <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-      {/* Hide the hero before first paint when its first-visit intro will play,
+      {/* Hide the hero before first paint when its intro will play,
           so prerendered text doesn't flash before the animation starts.
           Falls back to visible after 1.5s if hydration never runs. */}
       <script
         dangerouslySetInnerHTML={{
-          __html: `try{if(location.pathname==="/"&&sessionStorage.getItem("hero-intro-played")!=="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var d=document.documentElement;d.classList.add("hero-intro");setTimeout(function(){d.classList.remove("hero-intro")},1500)}}catch(e){}`,
+          __html: `try{if(location.pathname==="/"){var d=document.documentElement;if(matchMedia(${JSON.stringify(LIVE_QUERY)}).matches)d.classList.add("lanyard-live");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("hero-intro");setTimeout(function(){d.classList.remove("hero-intro","lanyard-live")},5000)}}catch(e){}`,
         }}
       />
       <Meta />

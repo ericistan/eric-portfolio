@@ -1,3 +1,5 @@
+// StrokeText by React Bits (https://reactbits.dev/text-animations/stroke-text). License: MIT + Commons Clause.
+
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
