@@ -18,6 +18,7 @@ import {
   Buildings,
   CalendarBlank,
   IdentificationBadge,
+  Timer,
 } from "@phosphor-icons/react";
 import CaseStudyLayout from "../../components/CaseStudyLayout.jsx";
 import CaseStudyImage from "../../components/CaseStudyImage.jsx";
@@ -29,13 +30,12 @@ import formjoPainPoints from "../../assets/formjo_pain-points.webp";
 import formjoHowMightWe from "../../assets/formjo_how-might-we.webp";
 import formjoStyleGuide from "../../assets/formjo-styleguide.webp";
 import formjoCoachApp from "../../assets/formjo-coach-app.webp";
-import formjoPinterest from "../../assets/formjo-pinterest.webp";
 import formjoScreens from "../../assets/formjo-screens.webp";
 
 const header = {
   heading: "Formjo",
   description:
-    "Formjo is a platform for coaches to assign structured training, review athlete video submissions, and give personalised feedback. I designed and built it solo, from Figma wireframe to working app.",
+    "Coaches at my boxing gym tracked their clients over WhatsApp. Videos got buried, and nobody could look back on a client's progress. I designed and built Formjo solo in two weeks at General Assembly. Coaches assign training, athletes send video back, and coaches reply with notes or a voice memo. I showed it to the gym's coaches and they loved the idea. It isn't running as a full product yet.",
   tags: [
     { label: "Coaching Platform" },
     { label: "Full-Stack Development" },
@@ -47,7 +47,7 @@ const header = {
   details: [
     {
       label: "Client",
-      description: "Independent Project",
+      description: "Independent project, GA bootcamp",
       icon: <Buildings className="size-5" />,
     },
     {
@@ -59,6 +59,11 @@ const header = {
       label: "Role",
       description: "Solo Full-Stack Developer & Designer",
       icon: <IdentificationBadge className="size-5" />,
+    },
+    {
+      label: "Timeline",
+      description: "2 weeks",
+      icon: <Timer className="size-5" />,
     },
   ],
   image: {
@@ -139,169 +144,128 @@ const resultsItems = [
 
 const sections = [
   {
-    id: "overview",
-    label: "Overview",
+    id: "problem",
+    label: "The problem",
     content: (
       <>
+        <p>WhatsApp was free, and everyone already had it open.</p>
         <p>
-          This case study covers how I designed and built Formjo's core
-          features around the pain points I saw at a boxing gym.
-        </p>
-        <h3>About Formjo</h3>
-        <p>
-          Formjo is a platform for coaches to assign structured training, review
-          athlete video submissions, and give personalised feedback. It has
-          three core features:
-        </p>
-        <ul>
-          <li>
-            <strong>Training Builder.</strong> Coaches assign structured programs
-            with reps, sets, and video demos.
-          </li>
-          <li>
-            <strong>Video and Audio Review.</strong> Coaches annotate athlete
-            submissions with timestamped feedback.
-          </li>
-          <li>
-            <strong>Progress Dashboard.</strong> A visual overview of athlete
-            adherence and improvement.
-          </li>
-        </ul>
-        <h3>Problem & Ideation</h3>
-        <p>
-          The idea for Formjo came from training at a boxing gym. Several
-          coaches who do personal training were struggling to keep track of
-          their clients' progress. They shared and tracked progress over
-          messaging apps like WhatsApp.
+          Several coaches at my boxing gym do personal training. They shared
+          videos and tracked their clients' progress in WhatsApp. As the chats
+          grew, old videos and recordings got buried, and there was no easy way
+          to look back on how a client was doing. One of the coaches asked me
+          if there was a better way.
         </p>
         <p>
-          That broke down over time. Old videos and recordings got buried as
-          conversation histories grew, and there was no easy way to look back on
-          a client's progress. One of the coaches eventually asked me if there
-          was a better way to handle it.
-        </p>
-        <p>
-          My first suggestion was Notion, but it was too complex for their
-          workflow. Coaches forgot to check in and clients forgot to log
-          updates. Without a simple feedback loop, neither side was
-          accountable, and athletes went without steady guidance.
+          Anything that replaced WhatsApp had to be less work than a chat
+          thread, or the coaches would drift back to it.
         </p>
         <CaseStudyImage src={formjoPainPoints} alt="Formjo pain points" />
         <CaseStudyImage src={formjoHowMightWe} alt="Formjo how might we" />
       </>
     ),
   },
-
   {
-    id: "design",
-    label: "Design",
+    id: "decision",
+    label: "Key decision",
     content: (
       <>
+        <p>I tried Notion first. It didn't stick.</p>
         <p>
-          Kata (型) Deliberate Repetition | Shoshin (初心) Beginner's Mind | Ma
-          (間) Negative Space
+          My first answer was a shared Notion workspace. It was free and
+          flexible, and it stalled within three weeks. Coaches forgot to check
+          in and clients forgot to log updates. The flexibility was the
+          problem: every coach had to work out how to set it up.
         </p>
+        <blockquote className="border-l-2 border-mint pl-4 text-text-primary">
+          "There were too many pages and steps to navigate in Notion. I don't
+          understand how to set things up for my clients."
+          <footer className="mt-2 font-mono text-sm text-text-primary/60">
+            Leonel, boxing coach
+          </footer>
+        </blockquote>
         <p>
-          Formjo is built on three Japanese concepts that map to the product's
-          core behaviours. They come from my time at a boxing gym where the
-          coach treats students with respect through Asian philosophy. The
-          colour palette and typography reflect the spirit of a dojo, where
-          student and master train and grow.
+          So Formjo does three fixed jobs, and nothing else. I gave up
+          flexibility to get a loop coaches and clients would actually close.
         </p>
         <ul>
           <li>
-            <strong>Amber Fire #D46A1A</strong> is the primary accent. It's
-            warm and energetic, the colour of a candle in a dojo.
+            <strong>Assign.</strong> Coaches build structured programs with
+            reps, sets, and video demos.
           </li>
           <li>
-            <strong>Washi #F5F0E8 and Parchment #E8E0D0</strong> are the
-            backgrounds. Under gym fluorescent lighting, warm off-whites are
-            easier on the eye than neutral greys.
+            <strong>Submit.</strong> Athletes send their training videos back
+            against each lesson.
           </li>
           <li>
-            <strong>Bamboo #3D6B45</strong> appears only for success states. One
-            semantic colour keeps the meaning clear across an already warm
-            palette.
-          </li>
-          <li>
-            <strong>Bebas Neue & DM Sans</strong> are the typefaces. Bebas Neue
-            is a condensed all-caps display face with roots in athletic and
-            sports branding. DM Sans adds warmth and stays legible at small
-            sizes.
+            <strong>Review.</strong> Coaches reply on the submission, in text
+            or by voice.
           </li>
         </ul>
-        <CaseStudyImage src={formjoPinterest} alt="Formjo Pinterest board" />
-        <CaseStudyImage src={formjoStyleGuide} alt="Formjo style guide" />
+        <h3>Voice notes over typing</h3>
+        <p>
+          Typing feedback between sessions was slow, so comments can carry a
+          voice note recorded in the browser with <code>getUserMedia</code> and{" "}
+          <code>MediaRecorder</code>. Speed for coaches cost me a consent step
+          and a second upload path, since a recording only exists as an
+          in-memory <code>Blob</code>.
+        </p>
       </>
     ),
   },
-
   {
-    id: "build",
-    label: "Build",
+    id: "shipped",
+    label: "What shipped",
     content: (
       <>
         <p>
-          With the product direction and visual language settled, I moved from
-          lo-fi wireframes into a 13-table Postgres schema before writing any
-          frontend code. The coach/student data model, lesson-to-module
-          relationships, and assignment tracking all had to hold together
-          first.
+          A coach app and a student app on one codebase, built from lo-fi
+          wireframes and a 13-table Postgres schema.
         </p>
-
-        <div>
-          <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-text-primary/60">
-            Stack & Architecture
-          </p>
-          <p>
-            Formjo is a Flask REST API talking to a React/Vite frontend over
-            JWT, with Postgres as the source of truth. A few decisions behind
-            that were deliberate tradeoffs.
-          </p>
-          <br />
-          <div className="flex flex-wrap gap-x-8 gap-y-6">
-            {techStack.map((tech) => (
-              <div
-                key={tech.label}
-                className="flex flex-col items-center gap-2"
-              >
-                {tech.icon}
-                <span className="text-sm text-text-primary/70">{tech.label}</span>
-              </div>
-            ))}
-          </div>
+        <CaseStudyImage src={formjoCoachApp} alt="Formjo coach app" />
+        <CaseStudyImage src={formjoScreens} alt="Formjo app screens" />
+        <h3>Design system</h3>
+        <p>
+          The visual language comes from the dojo at my gym, built on three
+          ideas: Kata (型), deliberate repetition. Shoshin (初心), beginner's
+          mind. Ma (間), negative space. Amber Fire is the one accent, warm
+          off-whites stay easy on the eye under gym lighting, and Bamboo green
+          only ever means success. Bebas Neue carries the athletic display type
+          and DM Sans the body.
+        </p>
+        <CaseStudyImage src={formjoStyleGuide} alt="Formjo style guide" />
+        <h3>Build decisions</h3>
+        <p>
+          A Flask REST API talks to a React and Vite frontend over JWT, with
+          Postgres as the source of truth.
+        </p>
+        <div className="flex flex-wrap gap-x-8 gap-y-6 py-2">
+          {techStack.map((tech) => (
+            <div key={tech.label} className="flex flex-col items-center gap-2">
+              {tech.icon}
+              <span className="text-sm text-text-primary/70">{tech.label}</span>
+            </div>
+          ))}
         </div>
-        <ul>
+        <ul className="space-y-4">
           <li>
-            <strong>Raw SQL.</strong> I used psycopg2 with RealDictCursor, so
-            rows come back as plain dicts. With 13 tables and a handful of
-            multi-table joins for assignment progress, I wanted to see and
-            control the exact query being run.
+            <strong>Raw SQL over an ORM.</strong> With 13 tables and multi-table
+            joins for assignment progress, I wanted to read the exact query
+            being run. psycopg2 with RealDictCursor returns plain dicts. The
+            cost is more SQL to write and maintain by hand.
           </li>
-          <br />
           <li>
             <strong>Uploads go straight to Cloudinary.</strong> Video and voice
-            submissions skip the backend. File and YouTube uploads use the
-            Upload Widget. In-browser voice recordings use a raw{" "}
-            <code>fetch</code> + <code>FormData</code> POST, since they exist
-            only as an in-memory <code>Blob</code>.
+            files skip the Flask backend. File and YouTube uploads use the
+            Upload Widget, and voice notes use a plain <code>fetch</code> with{" "}
+            <code>FormData</code>.
           </li>
-          <br />
           <li>
             <strong>Role-based theming.</strong> Coaches get dark mode and
             students get light. <code>AuthContext</code> flips a class on{" "}
-            <code>&lt;html&gt;</code> on login. It's a small thing, but it puts
-            the design system's "student and master" framing into the code as
-            well as the style guide. In a future iteration, I would add a theme
-            toggle.
-          </li>
-          <br />
-          <li>
-            <strong>Voice feedback.</strong> Coaches needed a faster way to
-            leave feedback than typing, so comments can carry a voice note. It
-            records in the browser with <code>getUserMedia</code> and{" "}
-            <code>MediaRecorder</code>. The recorder hands a <code>Blob</code>{" "}
-            back to the parent component, which owns the preview and upload.
+            <code>&lt;html&gt;</code> at login, so the "student and master" idea
+            lives in the code as well as the style guide. There's no manual
+            toggle yet.
           </li>
         </ul>
         <CaseStudyImage
@@ -312,19 +276,45 @@ const sections = [
           src={formjoLofiWireframe}
           alt="Formjo lo-fi wireframe"
         />
-        <CaseStudyImage src={formjoCoachApp} alt="Formjo coach app" />
-        <CaseStudyImage src={formjoScreens} alt="Formjo app screens" />
+        <h3>Features</h3>
+        <div className="flex justify-center">
+          <BentoHighlights items={resultsItems} />
+        </div>
       </>
     ),
   },
   {
-    id: "Outcomes",
-    label: "What I Built",
+    id: "reflection",
+    label: "What I'd change",
     content: (
       <>
-        <div className="flex justify-center">
-          <BentoHighlights items={resultsItems} />
-        </div>
+        <p>
+          There are no usage numbers. I showed Formjo to the coaches at my gym
+          and they loved the idea, but it isn't running as a full product yet.
+        </p>
+        <p>
+          The original failure was people forgetting to check in. Formjo
+          doesn't send notifications yet, so it doesn't fix that part. That's
+          the next thing I'd build.
+        </p>
+        <ul>
+          <li>
+            Test with the coaches earlier, with heuristic reviews and user
+            testing before building, not after.
+          </li>
+          <li>
+            Keep reviewing the schema while building. Features I hadn't planned
+            exposed mistakes in the API design.
+          </li>
+          <li>
+            Use TanStack Query for data fetching and caching. It would have
+            simplified the frontend.
+          </li>
+          <li>
+            Handle validation and protected routes from day one, so no user can
+            reach another user's data.
+          </li>
+        </ul>
       </>
     ),
   },

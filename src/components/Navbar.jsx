@@ -33,6 +33,14 @@ export const Navbar = (props) => {
     setIsMobileMenuOpen(false);
   }, [location.pathname]);
 
+  // The open menu covers the screen, so the page behind it must not scroll.
+  // Lenis' stopped state clips overflow on <html>.
+  useEffect(() => {
+    if (!lenis || !isMobileMenuOpen) return undefined;
+    lenis.stop();
+    return () => lenis.start();
+  }, [lenis, isMobileMenuOpen]);
+
   const handleSamePageClick = (url) => (e) => {
     if (location.pathname !== url) return;
     e.preventDefault();
@@ -54,7 +62,7 @@ export const Navbar = (props) => {
           <Link
             to={logo.url}
             onClick={handleSamePageClick(logo.url)}
-            className="font-heading text-xl font-normal tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint"
+            className="inline-flex min-h-11 items-center font-heading text-xl font-normal tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint"
           >
             {logo.text}
           </Link>
