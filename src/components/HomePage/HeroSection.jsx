@@ -1,9 +1,9 @@
-import { Fragment, useLayoutEffect, useRef } from "react";
+import { Fragment, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { BiLogoLinkedinSquare } from "react-icons/bi";
 import { RxChevronRight } from "react-icons/rx";
 import { pillBase, pillOutline, pillPrimary } from "../pill";
-import profileImage from "../../assets/eric-profile.webp";
+import { HeroCard, LiveLanyard, useLiveLanyard } from "./HeroLanyard.jsx";
 
 const INTRO_KEY = "hero-intro-played";
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
@@ -52,7 +52,7 @@ const useHeroIntro = (headingRef, blockRef) => {
   }, [headingRef, blockRef]);
 };
 
-const Hero = ({ tagline, heading, description, buttons, image }) => {
+const Hero = ({ tagline, heading, description, buttons, cardHidden }) => {
   const headingRef = useRef(null);
   const blockRef = useRef(null);
   useHeroIntro(headingRef, blockRef);
@@ -61,7 +61,7 @@ const Hero = ({ tagline, heading, description, buttons, image }) => {
 
   return (
     <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-x-20">
-      <div>
+      <div className="pointer-events-auto">
         <p className="label-mono mb-6 text-accent md:mb-8">{tagline}</p>
         <h1
           ref={headingRef}
@@ -107,18 +107,7 @@ const Hero = ({ tagline, heading, description, buttons, image }) => {
           </div>
         </div>
       </div>
-      <figure className="w-full max-w-[280px]">
-        <img
-          src={image.src}
-          alt={image.alt}
-          width={280}
-          height={340}
-          className="aspect-[280/340] w-full rounded-[4px] object-cover"
-          style={{ filter: "saturate(0.8)" }}
-          fetchPriority="high"
-          decoding="async"
-        />
-      </figure>
+      <HeroCard hidden={cardHidden} />
     </div>
   );
 };
@@ -129,10 +118,18 @@ const HeroSection = (props) => {
     ...props,
   };
 
+  const live = useLiveLanyard();
+  const [ready, setReady] = useState(false);
+  const onReady = useCallback(() => setReady(true), []);
+  const showLive = live && ready;
+
+  // The text column sits above the live badge (pointer-events-auto) and the
+  // rest of the container lets pointer events through to the canvas.
   return (
-    <section className="px-[5%] py-16 md:py-24 lg:py-28">
-      <div className="page-container">
-        <Hero {...feature} />
+    <section className="relative overflow-hidden px-[5%] py-16 md:py-24 lg:py-28">
+      {live && <LiveLanyard visible={showLive} onReady={onReady} />}
+      <div className="page-container pointer-events-none relative">
+        <Hero {...feature} cardHidden={showLive} />
       </div>
     </section>
   );
@@ -157,10 +154,6 @@ export const HeroSectionDefaults = {
       iconLeft: <BiLogoLinkedinSquare className="size-4" />,
     },
   ],
-  image: {
-    src: profileImage,
-    alt: "Portrait of Eric Tan",
-  },
 };
 
 export default HeroSection;
