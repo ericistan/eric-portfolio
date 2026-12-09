@@ -5,21 +5,18 @@ import HowIWorkSection from "../components/HomePage/HowIWorkSection.jsx";
 import TechStack from "../components/HomePage/TechStack.jsx";
 import AboutMeSection from "../components/HomePage/AboutMeSection.jsx";
 import CtaSection from "../components/HomePage/CtaSection.jsx";
-import Footer from "../components/Footer.jsx";
+import PageFrame from "../components/PageFrame.jsx";
 
 const HomePage = () => {
   return (
-    <div className="relative flex min-h-dvh flex-col">
-      <main>
+    <PageFrame>
       <HeroSection />
       <CaseStudySection />
       <HowIWorkSection />
       <TechStack />
       <AboutMeSection />
       <CtaSection />
-      </main>
-      <Footer />
-    </div>
+    </PageFrame>
   );
 };
 

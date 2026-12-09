@@ -8,8 +8,8 @@ import {
 } from "react-router";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { ReactLenis } from "lenis/react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import ScrollToTop from "./components/ScrollToTop";
-import ClickSpark from "./components/ClickSpark";
 import Navbar from "./components/Navbar.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import { useSafeReducedMotion } from "./lib/useSafeReducedMotion";
@@ -31,7 +31,7 @@ export const links = () =>
   }));
 
 export const Layout = ({ children }) => (
-  <html lang="en">
+  <html lang="en" suppressHydrationWarning>
     <head>
       <meta charSet="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -41,6 +41,14 @@ export const Layout = ({ children }) => (
       <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
       <link rel="shortcut icon" href="/favicon.ico" />
       <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      {/* Hide the hero before first paint when its first-visit intro will play,
+          so prerendered text doesn't flash before the animation starts.
+          Falls back to visible after 1.5s if hydration never runs. */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `try{if(location.pathname==="/"&&sessionStorage.getItem("hero-intro-played")!=="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches){var d=document.documentElement;d.classList.add("hero-intro");setTimeout(function(){d.classList.remove("hero-intro")},1500)}}catch(e){}`,
+        }}
+      />
       <Meta />
       <Links />
     </head>
@@ -51,6 +59,34 @@ export const Layout = ({ children }) => (
   </html>
 );
 
+// Lenis eases toward the target scroll position by `lerp` each frame. The
+// default (0.1) trails the wheel by ~400ms and feels floaty; 0.3 catches up
+// in ~100ms, close to native scrolling with just the wheel steps smoothed.
+// Touch keeps native scrolling (syncTouch off).
+// Agentation feedback toolbar, dev only. The dynamic import sits behind
+// import.meta.env.DEV so production builds never include it. It syncs
+// annotations to the agentation MCP server on its default port.
+const Agentation = import.meta.env.DEV
+  ? lazy(() => import("agentation").then((m) => ({ default: m.Agentation })))
+  : null;
+
+const DevAgentation = () => {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!Agentation || !mounted) return null;
+  return (
+    <Suspense fallback={null}>
+      <Agentation endpoint="http://localhost:4747" />
+    </Suspense>
+  );
+};
+
+const LENIS_OPTIONS = {
+  lerp: 0.3,
+  wheelMultiplier: 1,
+  syncTouch: false,
+};
+
 const App = () => {
   const location = useLocation();
   const outlet = useOutlet();
@@ -59,29 +95,21 @@ const App = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <ClickSpark
-        sparkColor="#93b1a6"
-        sparkSize={40}
-        sparkRadius={60}
-        sparkCount={12}
-        duration={400}
-        disabled={prefersReducedMotion}
-      >
-        {!prefersReducedMotion && <ReactLenis root />}
-        <ScrollToTop />
-        <Navbar />
-        <AnimatePresence mode="wait" initial={!prefersReducedMotion}>
-          <motion.div
-            key={location.pathname}
-            initial={isCaseStudy || prefersReducedMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={isCaseStudy || prefersReducedMotion ? false : { opacity: 0 }}
-            transition={{ duration: 0.2, ease: "easeInOut" }}
-          >
-            {outlet}
-          </motion.div>
-        </AnimatePresence>
-      </ClickSpark>
+      {!prefersReducedMotion && <ReactLenis root options={LENIS_OPTIONS} />}
+      <ScrollToTop />
+      <Navbar />
+      <AnimatePresence mode="wait" initial={!prefersReducedMotion}>
+        <motion.div
+          key={location.pathname}
+          initial={isCaseStudy || prefersReducedMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={isCaseStudy || prefersReducedMotion ? false : { opacity: 0 }}
+          transition={{ duration: 0.2, ease: "easeInOut" }}
+        >
+          {outlet}
+        </motion.div>
+      </AnimatePresence>
+      <DevAgentation />
     </MotionConfig>
   );
 };

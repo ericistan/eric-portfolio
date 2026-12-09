@@ -1,6 +1,3 @@
-import { Link } from "react-router";
-import { FiArrowRight, FiArrowUpRight } from "react-icons/fi";
-
 const LINK_LABELS = {
   live: "Live site",
   repo: "Source code",
@@ -8,23 +5,18 @@ const LINK_LABELS = {
 };
 
 const LINK_CLASS =
-  "inline-flex min-h-10 items-center gap-1 rounded-lg border border-text-primary/20 px-3 font-mono text-xs font-semibold text-text-primary transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "label-mono inline-flex min-h-11 items-center gap-1 text-text-primary transition-colors hover:text-mint focus-visible:text-mint focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint";
 
-/** `href` is an internal case study route; `links` are external URLs. */
-const WorkLinks = ({ title, href, links, className = "" }) => {
+/**
+ * External links only. Rows link to their case study through a stretched
+ * title link, so these sit above it (relative z-10) and stay clickable.
+ */
+const WorkLinks = ({ title, links, className = "" }) => {
   const entries = Object.entries(LINK_LABELS).filter(([key]) => links?.[key]);
-  if (!href && entries.length === 0) return null;
+  if (entries.length === 0) return null;
 
   return (
-    <ul className={`flex flex-wrap items-center gap-2 ${className}`}>
-      {href && (
-        <li>
-          <Link to={href} aria-label={`Case study: ${title}`} className={LINK_CLASS}>
-            Case study
-            <FiArrowRight aria-hidden="true" />
-          </Link>
-        </li>
-      )}
+    <ul className={`relative z-10 flex flex-wrap items-center gap-x-5 gap-y-1 ${className}`}>
       {entries.map(([key, label]) => (
         <li key={key}>
           <a
@@ -34,8 +26,7 @@ const WorkLinks = ({ title, href, links, className = "" }) => {
             aria-label={`${label} for ${title}`}
             className={LINK_CLASS}
           >
-            {label}
-            <FiArrowUpRight aria-hidden="true" />
+            {label} <span aria-hidden="true">↗</span>
           </a>
         </li>
       ))}
