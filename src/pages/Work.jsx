@@ -1,24 +1,25 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { motion } from "framer-motion";
-import Footer from "../components/Footer.jsx";
+import PageFrame from "../components/PageFrame.jsx";
+import CtaSection from "../components/HomePage/CtaSection.jsx";
 import FeaturedCard from "../components/Work/FeaturedCard.jsx";
 import ProjectCard from "../components/Work/ProjectCard.jsx";
 import CompactRow from "../components/Work/CompactRow.jsx";
 import { WORK_TYPES, work } from "../data/work";
 
 const chipBase =
-  "inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "label-mono inline-flex min-h-10 items-center gap-2 rounded-full px-4 transition-[color,background-color,border-color,transform] duration-[120ms] ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint";
 const chipStates = {
-  active: "border-accent bg-accent text-background-primary",
+  active: "border border-text-primary bg-text-primary text-background-primary",
   inactive:
-    "border-text-primary/20 text-text-primary/70 hover:border-text-primary/50 hover:text-text-primary",
+    "border border-rule-strong text-text-primary hover:border-text-primary",
 };
 
 const Tier = ({ type, entries }) => {
   if (type.tier === "featured") {
     return (
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-12">
         {entries.map((entry, index) => (
           <FeaturedCard key={entry.slug} entry={entry} eager={index === 0} />
         ))}
@@ -27,7 +28,7 @@ const Tier = ({ type, entries }) => {
   }
   if (type.tier === "standard") {
     return (
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="flex flex-col gap-12">
         {entries.map((entry) => (
           <ProjectCard key={entry.slug} entry={entry} />
         ))}
@@ -35,7 +36,7 @@ const Tier = ({ type, entries }) => {
     );
   }
   return (
-    <ul className="divide-y divide-text-primary/10 border-y border-text-primary/10">
+    <ul className="flex flex-col gap-12">
       {entries.map((entry) => (
         <CompactRow key={entry.slug} entry={entry} />
       ))}
@@ -71,7 +72,9 @@ const Work = () => {
   const visible =
     activeId === "all" ? groups : groups.filter((g) => g.type.id === activeId);
   const visibleCount = visible.reduce((n, g) => n + g.entries.length, 0);
-  const showFilters = groups.length > 1;
+  // Section headings already group the work. Filters only earn their place
+  // once the list is long enough to need narrowing.
+  const showFilters = groups.length > 1 && entries.length >= 8;
 
   const selectType = (id) => {
     setSearchParams(
@@ -95,26 +98,28 @@ const Work = () => {
   ];
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <main>
-        <section className="px-[5%] pb-16 pt-16 md:pb-24 md:pt-24 lg:pb-28 lg:pt-28">
+    <PageFrame>
+        <section className="pb-16 pt-20 md:pb-20 md:pt-32 lg:pt-[120px]">
           <div className="page-container">
-            <header className="mx-auto mb-10 max-w-lg text-center md:mb-12">
-              <p className="mb-3 font-mono font-semibold md:mb-4">Work</p>
-              <h1 className="mb-5 text-4xl font-bold md:mb-6 md:text-5xl lg:text-6xl">
-                Everything I&apos;ve designed and built
+            <header>
+              <h1 className="max-w-[12ch] text-[clamp(3rem,9vw,6rem)] font-normal leading-[0.92] tracking-[-0.04em] md:max-w-4xl md:leading-[88px]">
+                Everything I&apos;ve designed and built.
               </h1>
-              <p className="text-md">
+              <p className="mt-8 max-w-[560px] text-xl text-accent">
                 Case studies show the full process. Below them are client work
                 and side quests, like hackathons and experiments.
               </p>
             </header>
+          </div>
+        </section>
 
-            {showFilters && (
+        {showFilters && (
+          <div className="py-5">
+            <div className="page-container">
               <div
                 role="group"
                 aria-label="Filter by type"
-                className="mb-10 flex flex-wrap justify-center gap-2 md:mb-12"
+                className="flex flex-wrap gap-2"
               >
                 {chips.map((chip) => {
                   const active = chip.id === activeId;
@@ -127,17 +132,19 @@ const Work = () => {
                       className={`${chipBase} ${active ? chipStates.active : chipStates.inactive}`}
                     >
                       {chip.label}
-                      <span
-                        className={`font-mono text-xs ${active ? "text-background-primary/70" : "text-text-primary/50"}`}
-                      >
-                        {chip.count}
+                      <span className={active ? "opacity-60" : "text-accent"}>
+                        {String(chip.count).padStart(2, "0")}
                       </span>
                     </button>
                   );
                 })}
               </div>
-            )}
+            </div>
+          </div>
+        )}
 
+        <section className="py-16 md:py-24">
+          <div className="page-container">
             <p className="sr-only" aria-live="polite">
               Showing {visibleCount} {visibleCount === 1 ? "project" : "projects"}
             </p>
@@ -147,25 +154,26 @@ const Work = () => {
               initial={{ opacity: 0.4 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.15, ease: "easeOut" }}
-              className="flex flex-col gap-16 md:gap-20"
+              className="flex flex-col gap-20 md:gap-24"
             >
               {visible.map(({ type, entries: items }) => (
                 <section key={type.id} aria-labelledby={`work-${type.id}`}>
-                  <h2
-                    id={`work-${type.id}`}
-                    className="mb-6 text-2xl font-bold md:mb-8 md:text-3xl"
-                  >
-                    {type.label}
-                  </h2>
+                  <div className="mb-8 border-t border-rule pt-6 md:mb-10">
+                    <h2
+                      id={`work-${type.id}`}
+                      className="text-4xl font-normal leading-[1.1] tracking-[-0.03em] md:text-[40px] md:leading-[44px]"
+                    >
+                      {type.label}
+                    </h2>
+                  </div>
                   <Tier type={type} entries={items} />
                 </section>
               ))}
             </motion.div>
           </div>
         </section>
-      </main>
-      <Footer />
-    </div>
+        <CtaSection />
+    </PageFrame>
   );
 };
 

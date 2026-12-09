@@ -14,10 +14,14 @@ import raincityHeroImage from "../assets/case-study_raincity-boxing-hero_thumb.w
  *   summary   string, required. One or two sentences.
  *   year      string, e.g. "2026".
  *   role      string, e.g. "Solo designer and developer".
+ *   credit    string, e.g. "Solo · 2026" or "Team of 3 · 2026". Shown as the
+ *             meta label on /work cards; falls back to `year` when absent.
  *   tags      string[].
- *   image     { src, alt }. Import the file at the top of this file. Side
+ *   image     { src, alt, position? }. Import the file at the top of this file. Side
  *             quest rows show it as a thumbnail; without one they show the
  *             title's initials, so add a screenshot where you can.
+ *             `position` is the CSS object-position for the crop; defaults
+ *             to "top".
  *   href      string. Internal route, used by case studies ("/case-study/x").
  *   links     { live, repo, devpost }. External URLs; only present ones render.
  *   client    string. Client entries. May be anonymised ("Fintech startup").
@@ -26,6 +30,8 @@ import raincityHeroImage from "../assets/case-study_raincity-boxing-hero_thumb.w
  *   result    string. Hackathons, e.g. "Finalist". Only state what is true.
  *   outcome   string. Client entries, what changed for the client.
  *   learned   string. One sentence on what you took away.
+ *   (WORK_TYPES entries may also carry an optional `note`, shown beside the
+ *   section title on /work.)
  *   tagline   string. Short mono label used on case study cards.
  *   home      boolean. Show on the home page "Selected work" cards (any type
  *             with an href and tagline).
@@ -34,9 +40,24 @@ import raincityHeroImage from "../assets/case-study_raincity-boxing-hero_thumb.w
  */
 
 export const WORK_TYPES = [
-  { id: "case-study", label: "Case studies", tier: "featured" },
-  { id: "client", label: "Client", tier: "standard" },
-  { id: "side-quest", label: "Side quests", tier: "compact" },
+  {
+    id: "case-study",
+    label: "Case studies",
+    tier: "featured",
+    note: "The full process, start to finish",
+  },
+  {
+    id: "client",
+    label: "Client",
+    tier: "standard",
+    note: "Sites for real businesses",
+  },
+  {
+    id: "side-quest",
+    label: "Side quests",
+    tier: "compact",
+    note: "Hackathons and experiments",
+  },
 ];
 
 export const work = [
@@ -46,6 +67,7 @@ export const work = [
     tagline: "Coach Training App",
     title: "Formjo",
     year: "2026",
+    credit: "Solo · 2026",
     role: "Solo Full-Stack Developer & Designer",
     summary:
       "A platform where coaches assign structured training, review athlete video submissions, and give personalised feedback. Built solo at General Assembly's Software Engineering Bootcamp, from Figma wireframes to a shipped React, Flask, and Postgres app.",
@@ -64,6 +86,7 @@ export const work = [
     tagline: "Crypto Portfolio Tracker",
     title: "KoinSight",
     year: "May 2026",
+    credit: "Team of 3 · 2026",
     role: "Frontend Developer, UX Engineer",
     summary:
       "A crypto portfolio tracker built with two teammates at General Assembly's Software Engineering Bootcamp. I was the frontend developer and UX engineer. I built the landing page, dashboard, and component system in React and Three.js.",
@@ -71,6 +94,7 @@ export const work = [
     image: {
       src: koinSightHeroImage,
       alt: "KoinSight case study hero image",
+      position: "top",
     },
     href: "/case-study/koinsight",
     links: {
@@ -88,6 +112,7 @@ export const work = [
     tagline: "AI Agent Dashboard",
     title: "StartSearch",
     year: "2026",
+    credit: "Hackathon team · 2026",
     role: "UX Research & Design, Lead Builder (Manus AI)",
     summary:
       "Alumni Intelligence tracks every SMU IIE alumni startup from public signals, so founders don't have to report in. We built it at a hackathon with Manus AI, EXA, and Mem0 for persistent agent memory.",
@@ -108,6 +133,7 @@ export const work = [
     summary:
       "A website for a Richmond, BC boxing gym and wellness studio. It has clear pricing, member testimonials, and a short path to booking a free trial.",
     year: "2026",
+    credit: "Solo · 2026",
     role: "Solo Designer & Developer",
     tags: [
       "Web Design",
@@ -125,3 +151,9 @@ export const work = [
     home: false,
   },
 ];
+
+/** The first sentence of a summary, for list views that show one line of context. */
+export const firstSentence = (text = "") => {
+  const match = text.match(/^.*?[.!?](?=\s|$)/);
+  return match ? match[0] : text;
+};

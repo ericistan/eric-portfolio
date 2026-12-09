@@ -1,220 +1,124 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
 import { Link } from "react-router";
 import { BiLogoLinkedinSquare } from "react-icons/bi";
 import { RxChevronRight } from "react-icons/rx";
-import StrokeText from "../StrokeText";
+import { pillBase, pillOutline, pillPrimary } from "../pill";
 import profileImage from "../../assets/eric-profile.webp";
 
-const HEADING_SIZES = {
-  base: { fontSize: 48, strokeWidth: 1, letterSpacing: -0.4 },
-  md: { fontSize: 60, strokeWidth: 1.2, letterSpacing: -0.5 },
-  lg: { fontSize: 80, strokeWidth: 1.5, letterSpacing: -0.6 },
-};
-
-const getHeadingSize = () => {
-  if (typeof window === "undefined") return HEADING_SIZES.base;
-  if (window.matchMedia("(min-width: 1024px)").matches) return HEADING_SIZES.lg;
-  if (window.matchMedia("(min-width: 768px)").matches) return HEADING_SIZES.md;
-  return HEADING_SIZES.base;
-};
-
-const HEADING_FONT_WEIGHT = 400;
-
-// Picks a font size that fits every heading in `headings` on a single
-// line within `containerRef`'s rendered width.
-const useUniformHeadingSize = (headings, containerRef) => {
-  const [size, setSize] = useState(HEADING_SIZES.base);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container || !headings?.length) return undefined;
-
-    const compute = () => {
-      const target = getHeadingSize();
-      const containerWidth = container.getBoundingClientRect().width;
-      if (!containerWidth) {
-        setSize(target);
-        return;
-      }
-
-      const fontFamily =
-        window.getComputedStyle(container).fontFamily || "sans-serif";
-      const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d");
-      ctx.font = `${HEADING_FONT_WEIGHT} ${target.fontSize}px ${fontFamily}`;
-
-      const widest = headings.reduce((max, heading) => {
-        const charCount = Array.from(heading).length;
-        const width =
-          ctx.measureText(heading).width +
-          target.letterSpacing * Math.max(charCount - 1, 0);
-        return Math.max(max, width);
-      }, 0);
-
-      const scale =
-        widest > containerWidth ? (containerWidth / widest) * 0.97 : 1;
-      setSize({
-        fontSize: target.fontSize * scale,
-        strokeWidth: target.strokeWidth * scale,
-        letterSpacing: target.letterSpacing * scale,
-      });
-    };
-
-    compute();
-
-    const resizeObserver = new ResizeObserver(compute);
-    resizeObserver.observe(container);
-    const mdQuery = window.matchMedia("(min-width: 768px)");
-    const lgQuery = window.matchMedia("(min-width: 1024px)");
-    mdQuery.addEventListener("change", compute);
-    lgQuery.addEventListener("change", compute);
-
-    return () => {
-      resizeObserver.disconnect();
-      mdQuery.removeEventListener("change", compute);
-      lgQuery.removeEventListener("change", compute);
-    };
-  }, [headings, containerRef]);
-
-  return size;
-};
-
-const buttonVariants = {
-  primary: "bg-text-primary text-background-primary hover:bg-text-primary/90",
-  secondary:
-    "border border-text-primary bg-transparent text-text-primary hover:bg-text-primary/5",
-  link: "text-text-primary underline decoration-transparent underline-offset-4 hover:decoration-current",
-  linkedin: "bg-[#0A66C2] text-white hover:bg-[#0A66C2]/90",
-};
-
-const buttonSizes = {
-  sm: "gap-1.5 px-5 py-2 text-sm",
-  md: "gap-2 px-6 py-3 text-base",
-  link: "gap-1 px-0 py-0 text-sm",
-};
-
-const Button = ({
-  variant = "primary",
-  size = "md",
-  iconLeft,
-  iconRight,
-  href,
-  url,
-  className = "",
-  children,
-  ...props
-}) => {
-  const classes = `inline-flex items-center justify-center rounded-lg transition-[color,background-color,border-color,scale] active:scale-[0.97] ${buttonVariants[variant]} ${buttonSizes[size]} ${className}`;
-
-  if (url) {
-    return (
-      <Link to={url} className={classes} {...props}>
-        {iconLeft}
-        {children}
-        {iconRight}
-      </Link>
-    );
-  }
-
-  if (href) {
-    return (
-      <a href={href} className={classes} {...props}>
-        {iconLeft}
-        {children}
-        {iconRight}
-      </a>
-    );
-  }
-
-  return (
-    <button className={classes} {...props}>
-      {iconLeft}
-      {children}
-      {iconRight}
-    </button>
-  );
-};
-
 const INTRO_KEY = "hero-intro-played";
+const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 
-// The heading draws itself on the first visit of a session only; after that
-// it renders finished, so returning to the home page doesn't replay it.
-const useIntroOnce = () => {
-  const [playIntro] = useState(() => {
-    if (typeof window === "undefined") return true;
-    try {
-      return sessionStorage.getItem(INTRO_KEY) !== "1";
-    } catch {
-      return true;
-    }
-  });
+// On the first visit of a session only, heading words rise and fade in with a
+// short stagger, then the body and buttons arrive as one block (~500ms total).
+// The markup is always visible by default (so prerendered HTML is complete);
+// the animation is layered on with WAAPI before paint. Repeat visits and
+// prefers-reduced-motion stay fully static.
+const useHeroIntro = (headingRef, blockRef) => {
+  const started = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (started.current) return;
+    started.current = true;
+
+    let alreadyPlayed = false;
     try {
+      alreadyPlayed = sessionStorage.getItem(INTRO_KEY) === "1";
       sessionStorage.setItem(INTRO_KEY, "1");
     } catch {
       // Storage unavailable (private mode); the intro just replays.
     }
-  }, []);
 
-  return playIntro;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const root = document.documentElement;
+    if (alreadyPlayed || reduced) {
+      root.classList.remove("hero-intro");
+      return;
+    }
+
+    const rise = (el, delay, duration) =>
+      el.animate(
+        [
+          { opacity: 0, transform: "translateY(8px)" },
+          { opacity: 1, transform: "translateY(0)" },
+        ],
+        { duration, delay, easing: EASE, fill: "backwards" },
+      );
+
+    const words = headingRef.current?.querySelectorAll("[data-word]") ?? [];
+    words.forEach((word, i) => rise(word, i * 40, 300));
+    if (blockRef.current) rise(blockRef.current, 120, 380);
+    // Animations now hold the start frame, so the pre-paint hide can go.
+    root.classList.remove("hero-intro");
+  }, [headingRef, blockRef]);
 };
 
-const Feature = (feature) => {
-  const containerRef = useRef(null);
-  const playIntro = useIntroOnce();
-  const headings = useMemo(() => [feature.heading], [feature.heading]);
-  const headingSize = useUniformHeadingSize(headings, containerRef);
+const Hero = ({ tagline, heading, description, buttons, image }) => {
+  const headingRef = useRef(null);
+  const blockRef = useRef(null);
+  useHeroIntro(headingRef, blockRef);
+
+  const words = heading.split(" ");
 
   return (
-    <div className="grid grid-cols-1 items-center gap-12 md:grid-cols-2 lg:gap-x-20">
-      <div className="max-w-lg" ref={containerRef}>
-        <p className="mb-3 font-mono font-semibold md:mb-4">
-          {feature.tagline}
-        </p>
-        {/* StrokeText pads its SVG so strokes aren't clipped; pull it back so
-            the glyphs line up with the tagline and body copy. */}
+    <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-x-20">
+      <div>
+        <p className="label-mono mb-6 text-accent md:mb-8">{tagline}</p>
         <h1
-          className="mb-5 font-sans md:mb-6"
-          style={{
-            marginLeft: -Math.max(headingSize.strokeWidth, headingSize.fontSize * 0.1),
-          }}
+          ref={headingRef}
+          className="mb-8 text-[clamp(3.5rem,10vw,8rem)] font-normal leading-[0.875] tracking-[-0.04em] text-balance md:mb-10"
         >
-          <span className="sr-only">{feature.heading}</span>
-          <StrokeText
-            decorative
-            text={feature.heading}
-            strokeColor="#93b1a6"
-            fillColor="#93b1a6"
-            strokeWidth={headingSize.strokeWidth}
-            drawDuration={0.5}
-            fillDelay={0.5}
-            stagger={0.025}
-            ease="power2.out"
-            trigger={playIntro ? "mount" : "static"}
-            fillMode="wipe"
-            fontSize={headingSize.fontSize}
-            fontWeight={HEADING_FONT_WEIGHT}
-            letterSpacing={headingSize.letterSpacing}
-            reverse={false}
-          />
-        </h1>
-        <p className="text-md text-pretty">{feature.description}</p>
-        <div className="mt-6 flex flex-wrap items-center gap-4 md:mt-8">
-          {feature.buttons.map((button, index) => (
-            <Button key={index} {...button}>
-              {button.title}
-            </Button>
+          {words.map((word, i) => (
+            <Fragment key={i}>
+              <span data-word data-hero-hide className="inline-block">
+                {word}
+              </span>
+              {i < words.length - 1 && " "}
+            </Fragment>
           ))}
+        </h1>
+        <div ref={blockRef} data-hero-hide>
+          <p className="max-w-xl text-xl leading-relaxed text-pretty">{description}</p>
+          <div className="mt-8 flex flex-wrap items-center gap-3 md:mt-10">
+            {buttons.map((button) => {
+              const classes = `${pillBase} ${button.variant === "primary" ? pillPrimary : pillOutline}`;
+              const content = (
+                <>
+                  {button.iconLeft}
+                  {button.title}
+                  {button.iconRight}
+                </>
+              );
+              return button.url ? (
+                <Link key={button.title} to={button.url} className={classes}>
+                  {content}
+                </Link>
+              ) : (
+                <a
+                  key={button.title}
+                  href={button.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={classes}
+                >
+                  {content}
+                </a>
+              );
+            })}
+          </div>
         </div>
       </div>
-      <img
-        src={feature.image.src}
-        className="aspect-square w-full rounded-lg object-cover"
-        alt={feature.image.alt}
-        fetchPriority="high"
-        decoding="async"
-      />
+      <figure className="w-full max-w-[280px]">
+        <img
+          src={image.src}
+          alt={image.alt}
+          width={280}
+          height={340}
+          className="aspect-[280/340] w-full rounded-[4px] object-cover"
+          style={{ filter: "saturate(0.8)" }}
+          fetchPriority="high"
+          decoding="async"
+        />
+      </figure>
     </div>
   );
 };
@@ -228,7 +132,7 @@ const HeroSection = (props) => {
   return (
     <section className="px-[5%] py-16 md:py-24 lg:py-28">
       <div className="page-container">
-        <Feature {...feature} />
+        <Hero {...feature} />
       </div>
     </section>
   );
@@ -236,7 +140,7 @@ const HeroSection = (props) => {
 
 export const HeroSectionDefaults = {
   tagline: "Design Engineer · Singapore",
-  heading: "Hi, I'm Eric.",
+  heading: "Eric Tan",
   description:
     "I design products and keep going after the handoff, all the way to the pull request. These days that's at Zenko.gg.",
   buttons: [
@@ -244,15 +148,13 @@ export const HeroSectionDefaults = {
       title: "See my work",
       url: "/work",
       variant: "primary",
-      iconRight: <RxChevronRight />,
+      iconRight: <RxChevronRight className="size-4" />,
     },
     {
       title: "LinkedIn",
       href: "https://www.linkedin.com/in/ericistan",
-      target: "_blank",
-      rel: "noreferrer",
-      variant: "linkedin",
-      iconLeft: <BiLogoLinkedinSquare className="size-6" />,
+      variant: "secondary",
+      iconLeft: <BiLogoLinkedinSquare className="size-4" />,
     },
   ],
   image: {

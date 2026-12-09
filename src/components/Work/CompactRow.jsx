@@ -1,4 +1,6 @@
-import TagList from "./TagList";
+import { RxChevronRight } from "react-icons/rx";
+import { Link } from "react-router";
+import { firstSentence } from "../../data/work";
 import WorkLinks from "./WorkLinks";
 
 const initialsOf = (title) =>
@@ -11,21 +13,22 @@ const initialsOf = (title) =>
     .toUpperCase();
 
 const Thumbnail = ({ entry }) => (
-  <div className="aspect-[3/2] w-20 self-start overflow-hidden rounded-lg bg-text-primary/5 outline outline-1 -outline-offset-1 outline-text-primary/10 md:w-40">
+  <div className="aspect-[3/2] w-full max-w-[240px] overflow-hidden rounded-[4px] border border-rule bg-surface-sunken md:w-[240px]">
     {entry.image ? (
       <img
         src={entry.image.src}
         alt={entry.image.alt ?? ""}
         loading="lazy"
         decoding="async"
-        width="320"
-        height="213"
-        className="size-full object-cover object-top"
+        width="240"
+        height="160"
+        style={{ objectPosition: entry.image.position ?? "top" }}
+        className="size-full object-cover opacity-85 transition-opacity duration-200 group-hover:opacity-100 group-has-[a:focus-visible]:opacity-100"
       />
     ) : (
       <div
         aria-hidden="true"
-        className="grid size-full place-items-center font-mono text-lg font-semibold text-text-primary/40"
+        className="grid size-full place-items-center font-mono text-lg text-accent"
       >
         {initialsOf(entry.title)}
       </div>
@@ -33,24 +36,42 @@ const Thumbnail = ({ entry }) => (
   </div>
 );
 
+// The title is a stretched link covering the row; external links sit above it.
 const CompactRow = ({ entry }) => {
-  const meta = [entry.kind, entry.event, entry.result, entry.year].filter(Boolean).join(" · ");
+  const meta = entry.credit ?? [entry.kind, entry.year].filter(Boolean).join(" · ");
 
   return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-4 py-6 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-x-6">
+    <li className="group relative grid grid-cols-1 gap-5 md:grid-cols-[240px_minmax(0,1fr)] md:items-center md:gap-x-8">
       <Thumbnail entry={entry} />
-      <div className="md:max-w-2xl">
-        <h3 className="text-xl font-bold">{entry.title}</h3>
-        {meta && <p className="mt-1 font-mono text-sm text-text-primary/60">{meta}</p>}
-        <p className="mt-2">{entry.summary}</p>
-        <TagList tags={entry.tags} className="mt-3" />
+      <div className="min-w-0">
+        <h3 className="text-[28px] font-normal leading-[1.1] tracking-[-0.03em] md:text-[32px]">
+          {entry.href ? (
+            <Link
+              to={entry.href}
+              className="after:absolute after:inset-0 focus-visible:outline-none"
+            >
+              {entry.title}
+            </Link>
+          ) : (
+            entry.title
+          )}
+          <span
+            aria-hidden="true"
+            className="ml-3 inline-block  text-accent transition-[transform,color] duration-200 group-hover:translate-x-1 group-hover:text-mint group-has-[a:focus-visible]:translate-x-1 group-has-[a:focus-visible]:text-mint motion-reduce:translate-x-0!"
+          >
+            <RxChevronRight className="size-[0.7em] align-[-0.05em]" />
+          </span>
+        </h3>
+        {meta && <p className="label-mono mt-3 text-accent">{meta}</p>}
+        {entry.result && (
+          <p className="mt-3 flex items-center gap-2 text-text-primary">
+            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-mint" />
+            {entry.result}
+          </p>
+        )}
+        <p className="mt-2 max-w-[60ch] text-accent">{firstSentence(entry.summary)}</p>
+        <WorkLinks title={entry.title} links={entry.links} className="mt-3" />
       </div>
-      <WorkLinks
-        title={entry.title}
-        href={entry.href}
-        links={entry.links}
-        className="col-span-2 md:col-span-1 md:justify-end md:self-start"
-      />
     </li>
   );
 };

@@ -22,6 +22,7 @@
 @theme {
   --breakpoint-md: 768px;
   --breakpoint-lg: 1200px;
+  --container-page: 1200px;
   /* Teal night: #040d12 / #183d3d / #5c8374 / #93b1a6, plus a sage-tinted off-white for text. */
   --color-background-primary: #040d12;
   --color-surface-primary: color-mix(in oklch, #183d3d 55%, #040d12);
@@ -31,6 +32,12 @@
   --color-border-primary: #dce7e2;
   --color-text-primary: #dce7e2;
   --color-accent: #93b1a6;
+  /* Redesign: one mint accent for primary CTAs and hover/active states only. */
+  --color-mint: #5ef2b8;
+  --color-rule: #1c3a38;
+  --color-rule-strong: #2a4a47;
+  --color-surface-sunken: #06141a;
+  --color-pill: #0a1a1f;
   --text-md: 1.125rem;
   --text-md--line-height: 1.5;
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
@@ -55,8 +62,8 @@ body {
   font-synthesis: none;
   background-color: var(--color-background-primary);
   color: var(--color-text-primary);
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 256 256'%3E%3Cpath fill='%2393b1a6' stroke='%23040d12' stroke-width='6' stroke-linejoin='round' d='M220.49,207.8,207.8,220.49a12,12,0,0,1-17,0l-56.57-56.57L115,214.08l-.13.33A15.84,15.84,0,0,1,100.26,224l-.78,0a15.82,15.82,0,0,1-14.41-11L32.8,52.92A15.95,15.95,0,0,1,52.92,32.8L213,85.07a16,16,0,0,1,1.41,29.8l-.33.13-50.16,19.27,56.57,56.56A12,12,0,0,1,220.49,207.8Z'/%3E%3C/svg%3E")
-      4 4,
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg stroke='%235c8374' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath fill='%23dce7e2' d='M5 4 27 13 15 16Z'/%3E%3Cpath fill='%2393b1a6' d='M5 4 15 16 12 27Z'/%3E%3C/g%3E%3C/svg%3E")
+      5 4,
     auto;
 }
 
@@ -69,8 +76,8 @@ select,
 summary,
 label[for],
 .cursor-pointer {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 256 256'%3E%3Cpath fill='%23ffffff' stroke='%23040d12' stroke-width='6' stroke-linejoin='round' d='M220.49,190.83a12,12,0,0,1,0,17L207.8,220.49a12,12,0,0,1-17,0l-56.56-56.57L115,214.09c0,.1-.08.21-.13.32a15.83,15.83,0,0,1-14.6,9.59l-.79,0a15.83,15.83,0,0,1-14.41-11L32.8,52.92A16,16,0,0,1,52.92,32.8L213,85.07a16,16,0,0,1,1.41,29.8l-.32.13-50.17,19.27ZM96,32a8,8,0,0,0,8-8V16a8,8,0,0,0-16,0v8A8,8,0,0,0,96,32ZM16,104h8a8,8,0,0,0,0-16H16a8,8,0,0,0,0,16ZM124.42,39.16a8,8,0,0,0,10.74-3.58l8-16a8,8,0,0,0-14.31-7.16l-8,16A8,8,0,0,0,124.42,39.16Zm-96,81.69-16,8a8,8,0,0,0,7.16,14.31l16-8a8,8,0,1,0-7.16-14.31Z'/%3E%3C/svg%3E")
-      10 4,
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg stroke='%235c8374' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath fill='%235ef2b8' d='M5 4 27 13 15 16Z'/%3E%3Cpath fill='%233fbf8e' d='M5 4 15 16 12 27Z'/%3E%3C/g%3E%3C/svg%3E")
+      5 4,
     pointer;
 }
 
@@ -83,11 +90,80 @@ h6 {
   font-family: var(--font-heading);
 }
 
+/* Dot texture for interactive stages (tool boxes). */
+@utility bg-dots {
+  background-color: var(--color-surface-sunken);
+  background-image: radial-gradient(circle, #2a5450 1px, transparent 1.2px);
+  background-size: 32px 32px;
+}
+
+/* Framed layout (Home): sections sit as bordered boxes on a hatched ground,
+   with the hatch only showing in the gaps between them. */
+@utility frame-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 12px 24px;
+  background-color: var(--color-background-primary);
+  background-image: repeating-linear-gradient(
+    135deg,
+    #12282a 0px,
+    #12282a 1px,
+    transparent 1px,
+    transparent 9px
+  );
+
+  @variant md {
+    padding: 12px 24px 24px;
+  }
+
+  & > main {
+    display: contents;
+  }
+
+  & > main > *,
+  & > footer {
+    width: 100%;
+    max-width: var(--container-page);
+    margin-inline: auto;
+    margin-top: 0;
+    /* The box edge already insets content; page-container's own padding is enough. */
+    padding-inline: 0;
+    border: 1px solid var(--color-rule);
+    background-color: var(--color-background-primary);
+  }
+}
+
+/* Muted second sentence in a two-tone heading. */
+@utility heading-muted {
+  color: var(--color-border-strong);
+}
+
+/* Mono sentence-case text for nav, buttons and the footer. Uppercase
+   label-mono is kept for meta lines only. */
+@utility label-ui {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  letter-spacing: 0;
+}
+
+/* Mono uppercase label used for meta lines. */
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 @utility page-container {
   width: 100%;
-  max-width: 1400px;
+  max-width: var(--container-page);
   margin-inline: auto;
-  padding-inline: 5%;
+  /* Not a %: percentage padding resolves against the parent's width, so the
+     full-width navbar and the capped section boxes would get different insets. */
+  padding-inline: clamp(16px, 5vw, 60px);
 }
 
 a,
@@ -104,4 +180,298 @@ h3 {
 
 p {
   text-wrap: pretty;
+}
+
+/* Set by an inline script in root.jsx; removed once the hero intro starts. */
+.hero-intro [data-hero-hide] {
+  opacity: 0;
+}
+
+/* How I work step icons. Rest frame by default; the hover sequence only
+   runs where hover exists and motion is allowed. Delays sit on the hover
+   state only, so leaving reverses immediately. */
+.step-icon * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.icon-compass .needle {
+  transform-box: view-box;
+  transform-origin: 24px 24px;
+  transform: rotate(-35deg);
+  transition: transform 300ms var(--ease-out-soft);
+}
+.icon-compass .needle-north {
+  transform-origin: center bottom;
+  fill: transparent;
+  stroke: var(--color-accent);
+  transition: fill 150ms, stroke 150ms;
+}
+.icon-compass .water {
+  transform-box: view-box;
+  transform: translateY(34px);
+  transition: transform 300ms var(--ease-out-soft);
+}
+.icon-compass .water-tilt {
+  transform-box: view-box;
+  transform-origin: 24px 24px;
+}
+.icon-compass .water-surface {
+  /* Aqua, so the water reads apart from the mint needle it rises behind. */
+  fill: #5ec8e5;
+  fill-opacity: 0.28;
+}
+.icon-compass .north-tick {
+  stroke: var(--color-rule-strong);
+  transition: stroke 150ms;
+}
+
+.icon-grid .cell {
+  fill: transparent;
+  transition: transform 250ms var(--ease-out-soft), fill 150ms, stroke 150ms;
+}
+.icon-grid .cell-1 { transform: translate(-5.5px, -3.5px) rotate(-14deg); }
+.icon-grid .cell-2 { transform: translate(5.5px, -5.5px) rotate(12deg); }
+.icon-grid .cell-3 { transform: translate(-4.5px, 4.5px) rotate(9deg); }
+.icon-grid .cell-4 { transform: translate(4.5px, 4.5px) rotate(-16deg); }
+.icon-grid .cell-1 { --c0: var(--color-mint); --c1: var(--color-border-strong); --c2: var(--color-accent); --c3: var(--color-text-primary); }
+.icon-grid .cell-2 { --c0: var(--color-text-primary); --c1: var(--color-mint); --c2: var(--color-border-strong); --c3: var(--color-accent); }
+.icon-grid .cell-4 { --c0: var(--color-accent); --c1: var(--color-text-primary); --c2: var(--color-mint); --c3: var(--color-border-strong); }
+.icon-grid .cell-3 { --c0: var(--color-border-strong); --c1: var(--color-accent); --c2: var(--color-text-primary); --c3: var(--color-mint); }
+.icon-grid .scan {
+  stroke: var(--color-mint);
+  opacity: 0;
+}
+
+.icon-branch .branches {
+  stroke: var(--color-mint);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 150ms var(--ease-out-soft);
+}
+.icon-branch .planner,
+.icon-branch .worker {
+  fill: transparent;
+  transition: fill 150ms, stroke 150ms;
+}
+
+.icon-magnifier .read {
+  stroke: var(--color-mint);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 200ms var(--ease-out-soft);
+}
+.icon-magnifier .lens {
+  stroke: var(--color-accent);
+  transform: none;
+  transition: transform 250ms var(--ease-out-soft), stroke 150ms;
+}
+
+/* Compass: the needle hunts with shrinking swings and lands on north as the
+   water reaches the top. The tilt damps out so the water settles too. */
+@keyframes needle-search {
+  0% { transform: rotate(-35deg); }
+  14% { transform: rotate(40deg); }
+  28% { transform: rotate(-45deg); }
+  42% { transform: rotate(24deg); }
+  /* Last swing glides into north on a long ease-out instead of wobbling. */
+  56% {
+    transform: rotate(-10deg);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% { transform: rotate(0deg); }
+}
+@keyframes water-slosh {
+  0% { transform: rotate(0deg); }
+  20% { transform: rotate(-7deg); }
+  45% { transform: rotate(5deg); }
+  70% { transform: rotate(-3deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes water-drift {
+  to { transform: translateX(24px); }
+}
+
+@keyframes step-scan {
+  0% { opacity: 0; transform: translateY(-14px); }
+  15%, 85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(14px); }
+}
+
+/* Build icon "living" state: once the branches are drawn, the workers keep
+   flashing at different rates while the step stays hovered, like jobs
+   reporting in. The planner blinks as it hands out work. */
+@keyframes worker-busy {
+  0%, 55%, 100% { fill: var(--color-mint); stroke: var(--color-mint); }
+  62% { fill: var(--color-text-primary); stroke: var(--color-text-primary); }
+  75% { fill: var(--color-border-strong); stroke: var(--color-border-strong); }
+}
+@keyframes planner-dispatch {
+  0%, 80%, 100% { fill: var(--color-mint); stroke: var(--color-mint); }
+  88% { fill: var(--color-text-primary); stroke: var(--color-text-primary); }
+}
+
+/* Compass living state: the north half of the needle pulses once it lands. */
+@keyframes north-pulse {
+  0%, 100% { fill-opacity: 1; transform: scale(1); }
+  50% { fill-opacity: 0.45; transform: scale(1.12); }
+}
+@keyframes north-tick-pulse {
+  0%, 100% { stroke-opacity: 1; }
+  50% { stroke-opacity: 0.4; }
+}
+
+/* Systemise living state: each cell walks through the colours in clockwise
+   order, so the four colours appear to turn around the grid. Per-cell
+   colour orders are set below. */
+@keyframes grid-rotate {
+  0%, 18% { fill: var(--c0); stroke: var(--c0); }
+  25%, 43% { fill: var(--c1); stroke: var(--c1); }
+  50%, 68% { fill: var(--c2); stroke: var(--c2); }
+  75%, 93% { fill: var(--c3); stroke: var(--c3); }
+  100% { fill: var(--c0); stroke: var(--c0); }
+}
+
+/* Check living state: the lens circles without turning. Rotating out and
+   back around the translate keeps it a pure translation. */
+@keyframes lens-orbit {
+  from { transform: translateX(-2.5px) rotate(0deg) translateX(2.5px) rotate(0deg); }
+  to { transform: translateX(-2.5px) rotate(360deg) translateX(2.5px) rotate(-360deg); }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .how-step:hover .icon-compass .needle {
+    transform: rotate(0deg);
+    animation: needle-search 600ms ease-in-out both;
+  }
+  .how-step:hover .icon-compass .water {
+    transform: translateY(-3px);
+    transition: transform 580ms cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  .how-step:hover .icon-compass .water-tilt {
+    animation: water-slosh 600ms ease-in-out both;
+  }
+  .how-step:hover .icon-compass .water-surface {
+    animation: water-drift 1600ms linear infinite;
+  }
+  .how-step:hover .icon-compass .needle-north,
+  .how-step:hover .icon-compass .north-tick {
+    fill: var(--color-mint);
+    stroke: var(--color-mint);
+    transition-delay: 540ms;
+  }
+  .how-step:hover .icon-compass .needle-north {
+    animation: north-pulse 1400ms 700ms ease-in-out infinite;
+  }
+  .how-step:hover .icon-compass .north-tick {
+    animation: north-tick-pulse 1400ms 700ms ease-in-out infinite;
+  }
+
+  .how-step:hover .icon-grid .cell {
+    transform: none;
+    fill: var(--cell-fill);
+    stroke: var(--cell-fill);
+    transition:
+      transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1),
+      fill 150ms var(--fill-delay),
+      stroke 150ms var(--fill-delay);
+  }
+  .how-step:hover .icon-grid .cell-1 { --fill-delay: 540ms; }
+  .how-step:hover .icon-grid .cell-2 { --fill-delay: 580ms; }
+  .how-step:hover .icon-grid .cell-3 { --fill-delay: 620ms; }
+  .how-step:hover .icon-grid .cell-4 { --fill-delay: 660ms; }
+  .how-step:hover .icon-grid .scan {
+    animation: step-scan 220ms 320ms ease-in-out both;
+  }
+  .how-step:hover .icon-grid .cell {
+    animation: grid-rotate 2400ms 900ms ease-in-out infinite;
+  }
+
+  .how-step:hover .icon-branch .planner {
+    fill: var(--color-mint);
+    stroke: var(--color-mint);
+  }
+  .how-step:hover .icon-branch .branches {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 220ms 120ms var(--ease-out-soft);
+  }
+  .how-step:hover .icon-branch .worker {
+    fill: var(--color-mint);
+    stroke: var(--color-mint);
+  }
+  .how-step:hover .icon-branch .worker-1 {
+    transition-delay: 300ms;
+    animation: worker-busy 1100ms 500ms ease-in-out infinite;
+  }
+  .how-step:hover .icon-branch .worker-2 {
+    transition-delay: 350ms;
+    animation: worker-busy 1500ms 750ms ease-in-out infinite;
+  }
+  .how-step:hover .icon-branch .worker-3 {
+    transition-delay: 400ms;
+    animation: worker-busy 900ms 950ms ease-in-out infinite;
+  }
+  .how-step:hover .icon-branch .planner {
+    animation: planner-dispatch 1800ms 600ms ease-in-out infinite;
+  }
+
+  .how-step:hover .icon-magnifier .lens {
+    transform: translate(21px, 9px);
+    stroke: var(--color-mint);
+    transition:
+      transform 460ms cubic-bezier(0.65, 0, 0.35, 1),
+      stroke 150ms 320ms;
+  }
+  .how-step:hover .icon-magnifier .read {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 460ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .how-step:hover .icon-magnifier .lens-orbit {
+    animation: lens-orbit 3200ms 460ms linear infinite;
+  }
+}
+
+/* SVG fallback for the tools-box characters (Rive draws them once loaded).
+   Only the stickman's limbs react here, from physics collisions in
+   FallingText. */
+.tool-figure svg {
+  stroke: var(--color-text-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+.tool-figure .figure-fill {
+  fill: var(--color-text-primary);
+  stroke: none;
+}
+
+.stickman-arm-l,
+.stickman-arm-r {
+  transform-box: view-box;
+  transform-origin: 18px 22px;
+  transition: transform 160ms var(--ease-out-soft);
+}
+
+.tool-figure[data-pose="hit"] .stickman-arm-l {
+  transform: rotate(70deg);
+}
+.tool-figure[data-pose="hit"] .stickman-arm-r {
+  transform: rotate(-70deg);
+}
+
+/* A hard hit throws both arms up, away from the side that was hit. */
+.tool-figure[data-pose="knocked"] .stickman-arm-l {
+  transform: rotate(calc(120deg + 20deg * var(--fig-dir, 1)));
+}
+.tool-figure[data-pose="knocked"] .stickman-arm-r {
+  transform: rotate(calc(-120deg + 20deg * var(--fig-dir, 1)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stickman-arm-l,
+  .stickman-arm-r {
+    transition: none;
+  }
 }

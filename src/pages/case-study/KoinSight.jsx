@@ -22,7 +22,6 @@ import {
 import CaseStudyLayout from "../../components/CaseStudyLayout.jsx";
 import CaseStudyImage from "../../components/CaseStudyImage.jsx";
 import BentoHighlights from "../../components/BentoHighlights.jsx";
-import Footer from "../../components/Footer.jsx";
 import { useSafeReducedMotion } from "../../lib/useSafeReducedMotion";
 import koinsightHeroImage from "../../assets/koinsight-hero-img.webp";
 import koinsightInitialPlanningImage from "../../assets/koinsight-initial-planning.webp";
@@ -419,15 +418,12 @@ const sections = [
 
 const KoinSight = () => {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <CaseStudyLayout
-        header={header}
-        sections={sections}
-        githubUrl="https://github.com/ericistan/KoinSight-Tracker"
-        liveUrl="https://koinsight-tracker.netlify.app/"
-      />
-      <Footer />
-    </div>
+    <CaseStudyLayout
+      header={header}
+      sections={sections}
+      githubUrl="https://github.com/ericistan/KoinSight-Tracker"
+      liveUrl="https://koinsight-tracker.netlify.app/"
+    />
   );
 };
 

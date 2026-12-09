@@ -1,48 +1,55 @@
+import { useLenis } from "lenis/react";
 import { FaXTwitter } from "react-icons/fa6";
-import { BiLogoLinkedinSquare, BiLogoGithub } from "react-icons/bi";
-import { Link } from "react-router";
+import { BiLogoGithub, BiLogoLinkedinSquare } from "react-icons/bi";
+
+const linkClasses =
+  "inline-flex min-h-8 min-w-8 items-center justify-center gap-1.5 transition-colors duration-150 hover:text-mint focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint";
 
 const Footer = (props) => {
-  const { footerText, columnLinks, socialMediaLinks } = {
+  const { footerText, builtWith, socialMediaLinks } = {
     ...FooterDefaults,
     ...props,
   };
+  const lenis = useLenis();
+
+  const handleBackToTop = () => {
+    if (lenis) {
+      lenis.scrollTo(0);
+    } else {
+      window.scrollTo({
+        top: 0,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      });
+    }
+  };
 
   return (
-    <footer className="mt-auto px-[5%] py-12 md:py-18 lg:py-20">
+    <footer className="mt-auto border-t border-rule px-[5%] py-8">
       <div className="page-container">
-        <div className="flex flex-col items-center justify-between gap-8 text-center lg:flex-row lg:text-left">
+        <div className="label-ui flex flex-col gap-4 text-accent md:flex-row md:items-center md:justify-between">
           <p>{footerText}</p>
-          <div className="flex flex-col items-center gap-6 sm:flex-row sm:gap-10">
-            {columnLinks.map((column, index) => (
-              <ul key={index} className="flex flex-wrap items-center justify-center gap-6">
-                {column.links.map((link, linkIndex) => (
-                  <li key={linkIndex} className="font-semibold">
-                    <Link
-                      to={link.url}
-                      className="transition-colors hover:text-accent"
-                    >
-                      {link.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ))}
-            <div className="flex items-center gap-x-3">
-              {socialMediaLinks.map((link, index) => (
+          <p>{builtWith}</p>
+          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {socialMediaLinks.map((link) => (
+              <li key={link.label} className="flex">
                 <a
-                  key={index}
                   href={link.url}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label={link.label}
-                  className="-m-2 inline-flex items-center justify-center p-2 text-text-primary transition-colors hover:text-accent"
+                  aria-label={link.iconOnly ? link.label : undefined}
+                  className={linkClasses}
                 >
-                  {link.icon}
+                  <link.Icon aria-hidden="true" className="size-4 shrink-0" />
+                  {!link.iconOnly && link.label}
                 </a>
-              ))}
-            </div>
-          </div>
+              </li>
+            ))}
+            <li className="flex">
+              <button type="button" onClick={handleBackToTop} className={linkClasses}>
+                ↑ Back to top
+              </button>
+            </li>
+          </ul>
         </div>
       </div>
     </footer>
@@ -50,21 +57,18 @@ const Footer = (props) => {
 };
 
 export const FooterDefaults = {
-  columnLinks: [
+  footerText: "© 2026 Eric Tan",
+  builtWith: "Built with React and Tailwind",
+  socialMediaLinks: [
+    { label: "GitHub", url: "https://github.com/ericistan", Icon: BiLogoGithub },
+    // A lone "X" reads as a close button, so it shows as the logo only.
+    { label: "X", url: "https://x.com/ericistan", Icon: FaXTwitter, iconOnly: true },
     {
-      links: [
-        { title: "Home", url: "/" },
-        { title: "Work", url: "/work" },
-        { title: "Contact", url: "/contact" },
-      ],
+      label: "LinkedIn",
+      url: "https://www.linkedin.com/in/ericistan",
+      Icon: BiLogoLinkedinSquare,
     },
   ],
-  socialMediaLinks: [
-    { label: "GitHub", url: "https://github.com/ericistan", icon: <BiLogoGithub className="size-6" /> },
-    { label: "X", url: "https://x.com/ericistan", icon: <FaXTwitter className="size-6 p-0.5" /> },
-    { label: "LinkedIn", url: "https://www.linkedin.com/in/ericistan", icon: <BiLogoLinkedinSquare className="size-6" /> },
-  ],
-  footerText: "Designed and built by Eric Tan. © 2026",
 };
 
 export default Footer;

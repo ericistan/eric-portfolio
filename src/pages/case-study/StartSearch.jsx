@@ -15,7 +15,6 @@ import {
 import CaseStudyLayout from "../../components/CaseStudyLayout.jsx";
 import CaseStudyImage from "../../components/CaseStudyImage.jsx";
 import BentoHighlights from "../../components/BentoHighlights.jsx";
-import Footer from "../../components/Footer.jsx";
 import startsearchLandingImage from "../../assets/startsearch-landing.webp";
 import startsearchDropOffImage from "../../assets/startsearch-drop-off.webp";
 import startsearchManusDashboardImage from "../../assets/steartsearch-manus-dashboard.webp";
@@ -319,7 +318,7 @@ const sections = [
   },
   {
     id: "Outcomes",
-    label: "Outcomes",
+    label: "What We Built",
     content: (
       <>
         <div className="flex justify-center">
@@ -360,17 +359,14 @@ const sections = [
 
 const StartSearch = () => {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <CaseStudyLayout
-        header={header}
-        sections={sections}
-        githubUrl="https://campus.buildclub.ai/projects/019ebb87-9e86-7539-998c-3af3695d9444"
-        githubLabel="View Project"
-        githubIcon={<Presentation className="size-5" />}
-        liveUrl="https://smiietrack-jfeh6whh.manus.space/"
-      />
-      <Footer />
-    </div>
+    <CaseStudyLayout
+      header={header}
+      sections={sections}
+      githubUrl="https://campus.buildclub.ai/projects/019ebb87-9e86-7539-998c-3af3695d9444"
+      githubLabel="View Project"
+      githubIcon={<Presentation className="size-5" />}
+      liveUrl="https://smiietrack-jfeh6whh.manus.space/"
+    />
   );
 };
 

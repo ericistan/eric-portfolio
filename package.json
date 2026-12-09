@@ -15,6 +15,8 @@
     "@fontsource-variable/jetbrains-mono": "^5.2.8",
     "@phosphor-icons/react": "^2.1.10",
     "@react-router/node": "^8.5.1",
+    "@rive-app/canvas-lite": "^2.57.0",
+    "@rive-app/react-canvas-lite": "^4.42.0",
     "@tailwindcss/vite": "^4.3.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -38,6 +40,7 @@
     "@react-router/dev": "^8.5.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
+    "agentation": "^3.1.2",
     "oxlint": "^1.71.0",
     "sirv-cli": "^3.0.1",
     "vite": "^8.1.1"

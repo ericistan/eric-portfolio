@@ -1,44 +1,41 @@
 import { RxChevronRight } from "react-icons/rx";
 import { Link } from "react-router";
-import TagList from "./TagList";
+import { firstSentence } from "../../data/work";
 
-const FeaturedCard = ({ entry, eager = false }) => (
-  <Link
-    to={entry.href}
-    className="group flex h-full flex-col gap-6 rounded-lg border border-border-subtle bg-surface-primary p-6 transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent md:p-8"
-  >
-    {entry.image && (
-      <div className="overflow-hidden">
-        <img
-          src={entry.image.src}
-          alt={entry.image.alt}
-          loading={eager ? "eager" : "lazy"}
-          fetchPriority={eager ? "high" : undefined}
-          decoding="async"
-          className="aspect-[3/2] w-full object-cover object-top"
-        />
-      </div>
-    )}
-    <div className="flex flex-1 flex-col">
-      {entry.tagline && (
-        <p className="mb-2 font-mono text-sm font-semibold">{entry.tagline}</p>
+const FeaturedCard = ({ entry, eager = false }) => {
+  const meta = [entry.tagline, entry.credit ?? entry.year].filter(Boolean).join(" · ");
+
+  return (
+    <Link
+      to={entry.href}
+      className="group flex h-full flex-col rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-mint"
+    >
+      {entry.image && (
+        <div className="overflow-hidden rounded-[4px]">
+          <img
+            src={entry.image.src}
+            alt={entry.image.alt}
+            loading={eager ? "eager" : "lazy"}
+            fetchPriority={eager ? "high" : undefined}
+            decoding="async"
+            style={{ objectPosition: entry.image.position ?? "top" }}
+            className="aspect-video w-full object-cover opacity-85 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 lg:aspect-auto lg:h-[340px]"
+          />
+        </div>
       )}
-      <h3 className="mb-4 text-4xl font-bold leading-[1.2] md:text-5xl">
-        {entry.title}
+      <h3 className="mt-6 text-4xl font-normal leading-[1.08] tracking-[-0.035em] md:text-[40px] md:leading-[44px]">
+          {entry.title}
+          <span
+            aria-hidden="true"
+            className="ml-3 inline-block  text-accent transition-[transform,color] duration-200 group-hover:translate-x-1 group-hover:text-mint group-focus-visible:translate-x-1 group-focus-visible:text-mint motion-reduce:translate-x-0!"
+          >
+            <RxChevronRight className="size-[0.7em] align-[-0.05em]" />
+          </span>
       </h3>
-      {(entry.year || entry.role) && (
-        <p className="mb-4 font-mono text-sm text-text-primary/70">
-          {[entry.year, entry.role].filter(Boolean).join(" · ")}
-        </p>
-      )}
-      <p className="md:text-md">{entry.summary}</p>
-      <TagList tags={entry.tags} className="mt-4" />
-      <span className="mt-6 inline-flex items-center gap-1 pt-2 text-sm font-semibold text-accent underline decoration-transparent underline-offset-4 transition-[text-decoration-color] group-hover:decoration-current lg:mt-auto">
-        Read case study
-        <RxChevronRight aria-hidden="true" />
-      </span>
-    </div>
-  </Link>
-);
+      {meta && <p className="label-mono mt-3 text-accent">{meta}</p>}
+      <p className="mt-4 max-w-[60ch] text-accent">{firstSentence(entry.summary)}</p>
+    </Link>
+  );
+};
 
 export default FeaturedCard;

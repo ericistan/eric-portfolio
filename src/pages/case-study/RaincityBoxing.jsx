@@ -13,7 +13,6 @@ import {
 } from "@phosphor-icons/react";
 import CaseStudyLayout from "../../components/CaseStudyLayout.jsx";
 import BentoHighlights from "../../components/BentoHighlights.jsx";
-import Footer from "../../components/Footer.jsx";
 import raincityBoxingHeroImage from "../../assets/case-study_raincity-boxing-hero.webp";
 
 const header = {
@@ -219,14 +218,11 @@ const sections = [
 
 const RaincityBoxing = () => {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <CaseStudyLayout
-        header={header}
-        sections={sections}
-        liveUrl="https://www.raincityboxing.com/"
-      />
-      <Footer />
-    </div>
+    <CaseStudyLayout
+      header={header}
+      sections={sections}
+      liveUrl="https://www.raincityboxing.com/"
+    />
   );
 };
 

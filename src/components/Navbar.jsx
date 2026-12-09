@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { BiLogoLinkedinSquare, BiLogoGithub } from "react-icons/bi";
-import { FaXTwitter } from "react-icons/fa6";
 import { Link, useLocation } from "react-router";
 import { useLenis } from "lenis/react";
+import { pillBase, pillOutline } from "./pill";
 
 const useMediaQuery = (query) => {
   const [matches, setMatches] = useState(false);
@@ -20,7 +19,7 @@ const useMediaQuery = (query) => {
 };
 
 export const Navbar = (props) => {
-  const { logo, navLinks, linkedinUrl, xUrl, githubUrl } = {
+  const { logo, navLinks, contactUrl } = {
     ...Navbar1Defaults,
     ...props,
   };
@@ -47,15 +46,15 @@ export const Navbar = (props) => {
 
   return (
     <header
-      className="sticky top-0 z-[999] flex w-full items-center border-b border-text-primary/10 bg-background-primary lg:min-h-18"
+      className="sticky top-0 z-[999] flex w-full items-center border-b border-rule bg-background-primary px-3 md:px-6 lg:min-h-18"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="page-container size-full lg:flex lg:items-center lg:justify-between">
+      <div className="mx-auto size-full max-w-(--container-page) lg:flex lg:items-center lg:justify-between">
         <div className="flex min-h-16 items-center justify-between md:min-h-18 lg:min-h-full">
           <Link
             to={logo.url}
             onClick={handleSamePageClick(logo.url)}
-            className="font-heading text-xl font-bold"
+            className="font-heading text-xl font-normal tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint"
           >
             {logo.text}
           </Link>
@@ -64,7 +63,7 @@ export const Navbar = (props) => {
             aria-label="Menu"
             aria-expanded={isMobileMenuOpen}
             aria-controls="site-menu"
-            className="-mr-2 flex size-12 flex-col items-center justify-center lg:hidden"
+            className="-mr-2 flex size-12 focus-visible:outline-2 focus-visible:outline-mint flex-col items-center justify-center lg:hidden"
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
           >
             <motion.span
@@ -107,40 +106,19 @@ export const Navbar = (props) => {
                 key={index}
                 to={navLink.url}
                 onClick={handleSamePageClick(navLink.url)}
-                className="block py-3 font-mono text-md text-text-primary transition-colors first:pt-7 hover:text-accent lg:px-4 lg:py-2 lg:text-base first:lg:pt-2"
+                className="label-ui block py-3 text-text-primary transition-colors first:pt-7 hover:text-mint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint lg:px-4 lg:py-2 first:lg:pt-2"
               >
                 {navLink.title}
               </Link>
             ))}
           </nav>
-          <div className="mt-6 flex items-center justify-center gap-4 lg:ml-4 lg:mt-0">
-            <a
-              href={githubUrl}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="GitHub"
-              className="-m-2 inline-flex items-center justify-center p-2 text-text-primary transition-colors hover:text-accent"
+          <div className="mt-6 flex flex-wrap items-center gap-3 pb-6 lg:ml-4 lg:mt-0 lg:pb-0">
+            <Link
+              to={contactUrl}
+              className={`${pillBase} ${pillOutline} min-h-10 py-2.5`}
             >
-              <BiLogoGithub className="size-7" />
-            </a>
-            <a
-              href={linkedinUrl}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="LinkedIn"
-              className="-m-2 inline-flex items-center justify-center p-2 text-text-primary transition-colors hover:text-accent"
-            >
-              <BiLogoLinkedinSquare className="size-7" />
-            </a>
-            <a
-              href={xUrl}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="X"
-              className="-m-2 inline-flex items-center justify-center p-2 text-text-primary transition-colors hover:text-accent"
-            >
-              <FaXTwitter className="size-6" />
-            </a>
+              Get in touch
+            </Link>
           </div>
         </motion.div>
       </div>
@@ -158,9 +136,7 @@ export const Navbar1Defaults = {
     { title: "Work", url: "/work" },
     { title: "Contact", url: "/contact" },
   ],
-  linkedinUrl: "https://www.linkedin.com/in/ericistan",
-  xUrl: "https://x.com/ericistan",
-  githubUrl: "https://github.com/ericistan",
+  contactUrl: "/contact",
 };
 
 const topLineVariants = {

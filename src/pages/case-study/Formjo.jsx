@@ -22,7 +22,6 @@ import {
 import CaseStudyLayout from "../../components/CaseStudyLayout.jsx";
 import CaseStudyImage from "../../components/CaseStudyImage.jsx";
 import BentoHighlights from "../../components/BentoHighlights.jsx";
-import Footer from "../../components/Footer.jsx";
 import formjoHeroImage from "../../assets/case-study_formjo-hero.webp";
 import formjoLofiWireframe from "../../assets/formjo-lofi-wireframe.webp";
 import formjoDatabaseSchema from "../../assets/formjo-db-erd.webp";
@@ -333,14 +332,11 @@ const sections = [
 
 const Formjo = () => {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <CaseStudyLayout
-        header={header}
-        sections={sections}
-        githubUrl="https://github.com/ericistan/Formjo"
-      />
-      <Footer />
-    </div>
+    <CaseStudyLayout
+      header={header}
+      sections={sections}
+      githubUrl="https://github.com/ericistan/Formjo"
+    />
   );
 };
 

@@ -1,80 +1,46 @@
-import { useEffect, useRef, useState } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
-
 const AboutMeSection = (props) => {
-  const { tagline, heading, description, milestones } = {
+  const { heading, description, milestones } = {
     ...AboutMeSectionDefaults,
     ...props,
   };
 
-  const listRef = useRef(null);
-  const containerRef = useRef(null);
-  const [lineHeight, setLineHeight] = useState(0);
-
-  useEffect(() => {
-    if (listRef.current) {
-      setLineHeight(listRef.current.getBoundingClientRect().height);
-    }
-  }, [milestones]);
-
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start 80%", "end 60%"],
-  });
-
-  const fillHeight = useTransform(scrollYProgress, [0, 1], [0, lineHeight]);
-  const fillOpacity = useTransform(scrollYProgress, [0, 0.1], [0, 1]);
-
   return (
-    <section className="px-[5%] py-16 md:py-24 lg:py-28">
-      <div className="page-container">
-        <div className="mx-auto mb-12 max-w-lg text-center md:mb-16 lg:mb-20">
-          <p className="mb-3 font-mono font-semibold md:mb-4">{tagline}</p>
-          <h2 className="mb-5 text-2xl font-bold md:mb-6 md:text-4xl lg:text-5xl">
+    <section className="px-[5%] py-20 md:py-28 lg:py-32">
+      <div className="page-container grid grid-cols-1 gap-12 lg:grid-cols-[360px_1fr] lg:gap-16">
+        <div>
+          <h2 className="mb-6 text-4xl font-normal leading-[1.08] tracking-[-0.035em] md:text-[48px] md:leading-[52px]">
             {heading}
           </h2>
-          <p className="text-md">{description}</p>
+          <p className="text-accent">{description}</p>
         </div>
-        <div ref={containerRef} className="mx-auto max-w-2xl">
-          <ol ref={listRef} className="relative flex flex-col gap-10">
-            <div
-              style={{ height: lineHeight }}
-              className="absolute left-[5px] top-1 w-px overflow-hidden bg-text-primary/10"
+        <ol>
+          {milestones.map((milestone, index) => (
+            <li
+              key={index}
+              className="grid grid-cols-1 gap-3 border-t border-rule py-8 first:pt-6 md:grid-cols-[220px_1fr] md:gap-x-8"
             >
-              <motion.div
-                style={{ height: fillHeight, opacity: fillOpacity }}
-                className="absolute inset-x-0 top-0 w-px bg-gradient-to-b from-accent via-accent to-transparent"
-              />
-            </div>
-            {milestones.map((milestone, index) => (
-              <li key={index} className="relative flex gap-6">
-                <span className="relative z-10 mt-1.5 size-2.5 shrink-0 rounded-full border-2 border-accent bg-background-primary" />
-                <div>
-                  <p className="mb-1 font-mono text-sm font-semibold text-accent">
-                    {milestone.year ? `${milestone.year} · ` : ""}
-                    {milestone.label}
-                  </p>
-                  <h3 className="mb-2 text-lg font-bold leading-[1.3] md:text-xl">
-                    {milestone.heading}
-                  </h3>
-                  <p className="text-sm text-text-primary/70 md:text-md">
-                    {milestone.description}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
+              <p className="label-mono text-accent">
+                {milestone.year ? `${milestone.year} · ` : ""}
+                {milestone.label}
+              </p>
+              <div>
+                <h3 className="mb-3 text-[22px] font-normal leading-[1.2] tracking-[-0.01em]">
+                  {milestone.heading}
+                </h3>
+                <p className="whitespace-pre-line text-accent">{milestone.description}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );
 };
 
 export const AboutMeSectionDefaults = {
-  tagline: "About Me",
   heading: "How I got here.",
   description:
-    "I like to get close to how a thing works for the people using it, then build it. I try new tools early and keep what helps me ship, which is how I moved from Figma to Paper.design.",
+    "I like to get close to how a thing works for the people using it, then build it. I try new tools early and keep what helps me ship.",
   milestones: [
     {
       year: "2025–now",
@@ -95,14 +61,14 @@ export const AboutMeSectionDefaults = {
       label: "Metafyed",
       heading: "Co-founder and UX/UI designer",
       description:
-        "I led UX/UI from zero to MVP and learned to pitch through Hero Training and a Silicon Valley accelerator program. I also planned and ran our events at HK Fintech Week 2025 on my own.",
+        "I led UX/UI from zero to MVP for a marketplace that tokenizes real-world assets, with smart contract flows across 10 live projects. I coordinated with our engineering team in China. I also designed and built the landing page. The platform grew to 57,000+ walleted users and $25M in underlying asset value.\n\nWe went through two Draper University accelerator programs in Silicon Valley. I represented Metafyed at TOKEN2049 in Dubai and Singapore, and ran our HK FinTech Week 2025 events on my own.",
     },
     {
       year: "2021–22",
       label: "Web3 & Freelance",
-      heading: "Web3 launches and Webflow sites for founders",
+      heading: "Chainlink Advocate and Webflow sites for founders",
       description:
-        "I led Web3 projects from concept to launch and volunteered as a Chainlink Advocate. I also designed and shipped Webflow sites for founders. One of them was Culminate Security, later acquired by Datadog.",
+        "I volunteered as a Chainlink Advocate. I also designed and shipped Webflow sites for founders. One of them was Culminate Security, later acquired by Datadog.",
     },
     {
       year: "2015–18",
