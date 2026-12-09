@@ -268,6 +268,14 @@ const sections = [
             toggle yet.
           </li>
         </ul>
+        <h3>How I used AI</h3>
+        <p>
+          I wrote the code myself, with Google and AI as guides. I chose the
+          stack, then used AI to learn how to set it up properly, alongside the
+          practices my instructor taught. Before each feature, I'd share my
+          implementation plan with AI and explore the options with it. The
+          YouTube regex came out of one of those sessions.
+        </p>
         <CaseStudyImage
           src={formjoDatabaseSchema}
           alt="Formjo database schema"

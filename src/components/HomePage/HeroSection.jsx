@@ -23,6 +23,9 @@ const useHeroIntro = (blockRef, typed, start) => {
   const skip = useRef(null);
   const started = useRef(false);
   const [play, setPlay] = useState(false);
+  // True once the headline is at rest: intro finished, or skipped.
+  const [settled, setSettled] = useState(false);
+  const onDone = useCallback(() => setSettled(true), []);
 
   // Decided once on mount: a module flag resets on refresh but survives
   // client-side navigation, so returning to Home in-app stays still.
@@ -31,7 +34,10 @@ const useHeroIntro = (blockRef, typed, start) => {
     skip.current =
       introPlayed || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     introPlayed = true;
-    if (skip.current) document.documentElement.classList.remove("hero-intro");
+    if (skip.current) {
+      document.documentElement.classList.remove("hero-intro");
+      setSettled(true);
+    }
   }, []);
 
   useLayoutEffect(() => {
@@ -50,12 +56,12 @@ const useHeroIntro = (blockRef, typed, start) => {
     document.documentElement.classList.remove("hero-intro");
   }, [blockRef, typed, start]);
 
-  return play;
+  return { play, settled, onDone };
 };
 
 const Hero = ({ tagline, heading, description, buttons, cardHidden, start }) => {
   const blockRef = useRef(null);
-  const play = useHeroIntro(blockRef, heading.typed, start);
+  const { play, settled, onDone } = useHeroIntro(blockRef, heading.typed, start);
 
   return (
     <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-x-20">
@@ -66,6 +72,8 @@ const Hero = ({ tagline, heading, description, buttons, cardHidden, start }) => 
           middle={heading.middle}
           typed={heading.typed}
           play={play}
+          onDone={onDone}
+          interactive={settled}
           className="mb-8 text-[clamp(3rem,8vw,6.5rem)] font-normal leading-[0.95] tracking-[-0.04em] text-balance md:mb-10"
         />
         <div ref={blockRef} data-hero-hide>

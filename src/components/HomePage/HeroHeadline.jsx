@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import StrokeText from "../StrokeText.jsx";
 import TextType from "../TextType.jsx";
+import TechText from "../TechText.jsx";
 
 // First-visit hero headline: "Design" is drawn (React Bits StrokeText), "to"
 // fades in, "pull request." is typed (React Bits TextType), then the cursor
@@ -49,7 +50,124 @@ const useAlignToBaseline = (markerRef, overlayRef, active) => {
   }, [markerRef, overlayRef, active]);
 };
 
-const DrawnWord = ({ word, playing, fading }) => {
+// After the intro, "Design" is shown the way a design tool would: one letter
+// (the D at rest, the one under the cursor on hover) is its dashed outline, framed and
+// labelled with its size (React Bits TechText). The font guide lines are off:
+// they run across the neighbouring words and their labels get clipped. Desktop only,
+// motion allowed, and `?tech=off` turns it off to compare.
+const TECH_QUERY = "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
+
+const useTechHover = (enabled) => {
+  const [on, setOn] = useState(false);
+  useLayoutEffect(() => {
+    if (!enabled) return undefined;
+    if (new URLSearchParams(window.location.search).get("tech") === "off") return undefined;
+    const mq = window.matchMedia(TECH_QUERY);
+    const update = () => setOn(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, [enabled]);
+  return on;
+};
+
+// TechText draws its own wordmark on a canvas and places it inside its box:
+// ink starts 5% in from the left, and the ink is centred vertically. This
+// sizes and offsets that box so the canvas glyphs land exactly on the real
+// word (same font, size and tracking, pen origin and baseline matched).
+const useTechBox = (wrapperRef, markerRef, word, active) => {
+  const [box, setBox] = useState(null);
+  useLayoutEffect(() => {
+    if (!active) return undefined;
+    const wrapper = wrapperRef.current;
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!wrapper || !ctx) return undefined;
+    const measure = () => {
+      const style = getComputedStyle(wrapper);
+      const size = parseFloat(style.fontSize);
+      const spacing = (parseFloat(style.letterSpacing) || 0) / size;
+      ctx.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
+      if ("letterSpacing" in ctx) ctx.letterSpacing = `${spacing * size}px`;
+      const m = ctx.measureText(word);
+      const inkWidth = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+      const inkHeight = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+      // Headroom: TechText shrinks the word if it fills more than 90% of the
+      // width or 66% of the height. Extra height also fits the frame labels.
+      const width = Math.ceil(inkWidth / 0.86);
+      const height = Math.ceil(inkHeight / 0.56);
+      const baseline = markerRef.current.offsetTop;
+      setBox({
+        size,
+        spacing,
+        weight: Number(style.fontWeight) || 400,
+        // Canvas pen origin is margin + actualBoundingBoxLeft; the DOM word's
+        // pen origin is the wrapper's left edge.
+        left: -(width * 0.05 + m.actualBoundingBoxLeft),
+        top: baseline - ((height - inkHeight) / 2 + m.actualBoundingBoxAscent),
+        width,
+        height,
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(wrapper);
+    document.fonts?.ready.then(measure);
+    return () => observer.disconnect();
+  }, [wrapperRef, markerRef, word, active]);
+  return box;
+};
+
+// Where TechText's frame rests when nobody is hovering: the first letter.
+// TechText has no option for that, so a synthetic pointermove parks its
+// pointer on the letter's centre (measured from the real text) on mount and
+// again whenever the real cursor leaves.
+const usePark = (overlayRef, letterRef, active) =>
+  useCallback(() => {
+    const target = overlayRef.current?.querySelector('[role="img"]');
+    const letter = letterRef.current?.firstChild;
+    if (!active || !target || !letter) return;
+    const range = document.createRange();
+    range.setStart(letter, 0);
+    range.setEnd(letter, 1);
+    const r = range.getBoundingClientRect();
+    target.dispatchEvent(
+      new PointerEvent("pointermove", { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }),
+    );
+  }, [overlayRef, letterRef, active]);
+
+const TechWord = ({ word, box, visible, onLeave, overlayRef }) => (
+  <span
+    ref={overlayRef}
+    aria-hidden="true"
+    className={`absolute ${visible ? "opacity-100" : "opacity-0"}`}
+    // Chrome applies the h1's CSS letter-spacing to canvas text as well,
+    // which doubles TechText's own tracking and crushes its 10px labels.
+    style={{ left: box.left, top: box.top, width: box.width, height: box.height, letterSpacing: "normal" }}
+    // After TechText's own pointerleave has run.
+    onPointerLeave={() => setTimeout(onLeave, 0)}
+  >
+    <TechText
+      text={word}
+      fontWeight={box.weight}
+      fontSize={box.size}
+      letterSpacing={box.spacing}
+      align="left"
+      color={INK}
+      accentColor={MINT}
+      reveal="letter"
+      lineStyle="dashed"
+      selection
+      labels
+      guides={false}
+      specks={0}
+      draggable={false}
+      clickKick={false}
+      sweep={false}
+    />
+  </span>
+);
+
+const DrawnWord = ({ word, playing, fading, interactive }) => {
   const wrapperRef = useRef(null);
   const markerRef = useRef(null);
   const overlayRef = useRef(null);
@@ -71,10 +189,38 @@ const DrawnWord = ({ word, playing, fading }) => {
     if (fading && overlayRef.current) overlayRef.current.style.opacity = "0";
   }, [fading]);
 
+  const tech = useTechHover(interactive && !playing);
+  const techBox = useTechBox(wrapperRef, markerRef, word, tech);
+  const techRef = useRef(null);
+  const letterRef = useRef(null);
+  // Once the intro has settled, the canvas copy replaces the real text (kept
+  // in place, transparent, for layout and screen readers) with the first
+  // letter framed. The swap waits a beat so the canvas has painted first;
+  // both copies sit on the same pixels, so it is invisible.
+  const [techReady, setTechReady] = useState(false);
+  const park = usePark(techRef, letterRef, tech && Boolean(techBox));
+  useEffect(() => {
+    if (!tech || !techBox) {
+      setTechReady(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      park();
+      setTechReady(true);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [tech, techBox, park]);
+  const realClass = playing && !fading ? "invisible" : techReady ? "text-transparent" : undefined;
+
   return (
     <span ref={wrapperRef} className="relative inline-block">
-      <span className={playing && !fading ? "invisible" : undefined}>{word}</span>
+      <span ref={letterRef} className={realClass}>
+        {word}
+      </span>
       <span ref={markerRef} className="inline-block h-0 w-0" />
+      {tech && techBox && (
+        <TechWord word={word} box={techBox} visible={techReady} onLeave={park} overlayRef={techRef} />
+      )}
       {playing && font && (
         <span
           ref={overlayRef}
@@ -147,7 +293,7 @@ const FadedWord = ({ word, playing }) => {
   );
 };
 
-const HeroHeadline = ({ draw, middle, typed, play, onDone, className = "" }) => {
+const HeroHeadline = ({ draw, middle, typed, play, onDone, interactive = false, className = "" }) => {
   const [stage, setStage] = useState("idle"); // idle | playing | fading
 
   useLayoutEffect(() => {
@@ -169,7 +315,7 @@ const HeroHeadline = ({ draw, middle, typed, play, onDone, className = "" }) => 
 
   return (
     <h1 data-hero-hide className={className}>
-      <DrawnWord word={draw} playing={playing} fading={stage === "fading"} />{" "}
+      <DrawnWord word={draw} playing={playing} fading={stage === "fading"} interactive={interactive} />{" "}
       <FadedWord word={middle} playing={playing} />{" "}
       <TypedWords words={typed} playing={playing} fading={stage === "fading"} />
     </h1>

@@ -286,6 +286,22 @@ const sections = [
 
         <CaseStudyImage src={koinsightBackendImage} alt="KoinSight backend" />
 
+        <h3>Going past Bootstrap</h3>
+        <p>
+          Our instructor suggested starting from a basic Bootstrap template. I
+          proposed Tailwind CSS instead, since so many startups build with it
+          and it's becoming the standard. I also brought in React Bits as an
+          outlet for my creative side, through interaction and design. For
+          animation I tried GSAP first, then moved to Framer Motion.
+        </p>
+
+        <h3>How I used AI</h3>
+        <p>
+          I wrote my code with Google and AI as guides. Before each feature,
+          I'd share my implementation plan with AI and explore the options with
+          it, then build it alongside the practices my instructor taught.
+        </p>
+
         <h3>Frontend Architecture</h3>
         <ul>
           <li>
