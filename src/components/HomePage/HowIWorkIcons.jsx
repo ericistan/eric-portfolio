@@ -53,9 +53,13 @@ export const CompassIcon = () => {
       <path className="north-tick" d="M24 4.5v3" />
       <g className="needle">
         <path className="needle-north" d="M24 12 L27.5 24 L20.5 24 Z" />
-        <path d="M24 36 L27.5 24 L20.5 24 Z" stroke={MUTED} />
+        <path
+          className="needle-south"
+          d="M24 36 L27.5 24 L20.5 24 Z"
+          stroke={MUTED}
+        />
       </g>
-      <circle cx="24" cy="24" r="1.5" fill={MUTED} />
+      <circle className="needle-pin" cx="24" cy="24" r="1.5" fill={MUTED} />
     </Svg>
   );
 };
