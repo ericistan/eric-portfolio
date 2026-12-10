@@ -242,9 +242,12 @@ p {
   transform-origin: 24px 24px;
 }
 .icon-compass .water-surface {
-  /* Aqua, so the water reads apart from the mint needle it rises behind. */
-  fill: #5ec8e5;
-  fill-opacity: 0.28;
+  /* Solid mint, the hover colour. The needle turns dark to read on it. */
+  fill: var(--color-mint);
+}
+.icon-compass .needle-south,
+.icon-compass .needle-pin {
+  transition: fill 150ms, stroke 150ms;
 }
 .icon-compass .north-tick {
   stroke: var(--color-rule-strong);
@@ -379,10 +382,19 @@ p {
   .how-step:hover .icon-compass .water-surface {
     animation: water-drift 1600ms linear infinite;
   }
-  .how-step:hover .icon-compass .needle-north,
+  .how-step:hover .icon-compass .needle-north {
+    fill: var(--color-background-primary);
+    stroke: var(--color-background-primary);
+    transition-delay: 540ms;
+  }
+  .how-step:hover .icon-compass .needle-south {
+    stroke: var(--color-background-primary);
+  }
+  .how-step:hover .icon-compass .needle-pin {
+    fill: var(--color-background-primary);
+  }
   .how-step:hover .icon-compass .north-tick {
-    fill: var(--color-mint);
-    stroke: var(--color-mint);
+    stroke: var(--color-text-primary);
     transition-delay: 540ms;
   }
   .how-step:hover .icon-compass .needle-north {
