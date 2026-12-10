@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import StrokeText from "../StrokeText.jsx";
 import TextType from "../TextType.jsx";
 import TechText from "../TechText.jsx";
+import DecryptedText from "../DecryptedText.jsx";
 
 // First-visit hero headline: "Design" is drawn (React Bits StrokeText), "to"
 // fades in, "pull request." is typed (React Bits TextType), then the cursor
@@ -135,14 +136,21 @@ const usePark = (overlayRef, letterRef, active) =>
     );
   }, [overlayRef, letterRef, active]);
 
-const TechWord = ({ word, box, visible, onLeave, overlayRef }) => (
+const TechWord = ({ word, box, stage, onLeave, overlayRef }) => (
   <span
     ref={overlayRef}
     aria-hidden="true"
-    className={`absolute ${visible ? "opacity-100" : "opacity-0"}`}
-    // Chrome applies the h1's CSS letter-spacing to canvas text as well,
-    // which doubles TechText's own tracking and crushes its 10px labels.
-    style={{ left: box.left, top: box.top, width: box.width, height: box.height, letterSpacing: "normal" }}
+    className={`absolute ${stage === "hidden" ? "pointer-events-none opacity-0" : "opacity-100"}`}
+    style={{
+      left: box.left,
+      top: box.top,
+      width: box.width,
+      height: box.height,
+      // Chrome applies the h1's CSS letter-spacing to canvas text as well,
+      // which doubles TechText's own tracking and crushes its 10px labels.
+      letterSpacing: "normal",
+      transition: stage === "covering" ? FADE : undefined,
+    }}
     // After TechText's own pointerleave has run.
     onPointerLeave={() => setTimeout(onLeave, 0)}
   >
@@ -189,28 +197,51 @@ const DrawnWord = ({ word, playing, fading, interactive }) => {
     if (fading && overlayRef.current) overlayRef.current.style.opacity = "0";
   }, [fading]);
 
-  const tech = useTechHover(interactive && !playing);
+  // The canvas copy mounts (hidden) during the intro, so it has painted by the
+  // time it is needed.
+  const tech = useTechHover(interactive || playing);
   const techBox = useTechBox(wrapperRef, markerRef, word, tech);
   const techRef = useRef(null);
   const letterRef = useRef(null);
-  // Once the intro has settled, the canvas copy replaces the real text (kept
-  // in place, transparent, for layout and screen readers) with the first
-  // letter framed. The swap waits a beat so the canvas has painted first;
-  // both copies sit on the same pixels, so it is invisible.
-  const [techReady, setTechReady] = useState(false);
-  const park = usePark(techRef, letterRef, tech && Boolean(techBox));
-  useEffect(() => {
-    if (!tech || !techBox) {
-      setTechReady(false);
+  const live = tech && Boolean(techBox);
+  const park = usePark(techRef, letterRef, live);
+  // The canvas then replaces the real text (kept in place, transparent, for
+  // layout and screen readers). Canvas and DOM glyphs differ by sub-pixels,
+  // so they never swap instantly. After the intro, the canvas sits under the
+  // fading stroke and takes over in that one cross-fade. Without the intro,
+  // it fades in over the real text, which goes transparent once it is covered.
+  // "hidden" | "covering" | "swapped"
+  const [techStage, setTechStage] = useState("hidden");
+  const introRan = useRef(false);
+  // Layout effect, so the swap lands in the same frame the stroke starts fading.
+  useLayoutEffect(() => {
+    if (playing) introRan.current = true;
+    if (!live) {
+      setTechStage("hidden");
       return undefined;
     }
-    const timer = setTimeout(() => {
+    if (playing && !fading) return undefined;
+    if (introRan.current) {
       park();
-      setTechReady(true);
+      setTechStage("swapped");
+      return undefined;
+    }
+    const cover = setTimeout(() => {
+      park();
+      setTechStage("covering");
     }, 200);
-    return () => clearTimeout(timer);
-  }, [tech, techBox, park]);
-  const realClass = playing && !fading ? "invisible" : techReady ? "text-transparent" : undefined;
+    const swap = setTimeout(() => setTechStage("swapped"), 420);
+    return () => {
+      clearTimeout(cover);
+      clearTimeout(swap);
+    };
+  }, [live, playing, fading, park]);
+  const realClass =
+    playing && (!fading || techStage === "swapped")
+      ? "invisible"
+      : techStage === "swapped"
+        ? "text-transparent"
+        : undefined;
 
   return (
     <span ref={wrapperRef} className="relative inline-block">
@@ -218,8 +249,14 @@ const DrawnWord = ({ word, playing, fading, interactive }) => {
         {word}
       </span>
       <span ref={markerRef} className="inline-block h-0 w-0" />
-      {tech && techBox && (
-        <TechWord word={word} box={techBox} visible={techReady} onLeave={park} overlayRef={techRef} />
+      {live && (
+        <TechWord
+          word={word}
+          box={techBox}
+          stage={techStage}
+          onLeave={park}
+          overlayRef={techRef}
+        />
       )}
       {playing && font && (
         <span
@@ -250,30 +287,68 @@ const DrawnWord = ({ word, playing, fading, interactive }) => {
   );
 };
 
-const TypedWords = ({ words, playing, fading }) => (
-  <span className="relative inline-block whitespace-nowrap">
-    <span className={playing && !fading ? "invisible" : undefined}>{words}</span>
-    {playing && (
-      <span
-        aria-hidden="true"
-        className={`absolute left-0 top-0 w-max ${fading ? "opacity-0" : "opacity-100"}`}
-        style={{ transition: FADE }}
-      >
-        <TextType
-          as="span"
-          className="whitespace-nowrap!"
-          text={words}
-          loop={false}
-          typingSpeed={TIMING.typeSpeed}
-          initialDelay={TIMING.typeAt}
-          cursorStyle="bar"
-          cursorColor="var(--color-mint)"
-          cursorBlinkDuration={0.5}
-        />
-      </span>
-    )}
-  </span>
-);
+// After the intro, hovering "pull request." decrypts it into an alternate
+// line (React Bits DecryptedText), and leaving decrypts it back. The real
+// words stay in place, transparent, so the line keeps its width and screen
+// readers always get the original. Same gate as the Tech Text on "Design".
+const SCRAMBLE = "abcdefghijklmnopqrstuvwxyz";
+
+const TypedWords = ({ words, alt, playing, fading, interactive }) => {
+  const decrypt = useTechHover(interactive && !playing) && Boolean(alt);
+  const [showAlt, setShowAlt] = useState(false);
+  // Each hover in or out remounts the decrypt, which starts scrambled.
+  const [turn, setTurn] = useState(0);
+  const flip = (next) => {
+    setShowAlt(next);
+    setTurn((t) => t + 1);
+  };
+  const decrypting = decrypt && turn > 0;
+  const realClass = playing && !fading ? "invisible" : decrypting ? "text-transparent" : undefined;
+
+  return (
+    <span
+      className="relative inline-block whitespace-nowrap"
+      onPointerEnter={decrypt ? () => flip(true) : undefined}
+      onPointerLeave={decrypt ? () => flip(false) : undefined}
+    >
+      <span className={realClass}>{words}</span>
+      {decrypting && (
+        <span aria-hidden="true" className="absolute left-0 top-0 w-max">
+          <DecryptedText
+            key={turn}
+            text={showAlt ? alt : words}
+            animateOn="view"
+            sequential
+            revealDirection="start"
+            // In: about 500ms across the line. Back out: a little quicker.
+            speed={showAlt ? 40 : 30}
+            characters={SCRAMBLE}
+            scrambleColor={MINT}
+          />
+        </span>
+      )}
+      {playing && (
+        <span
+          aria-hidden="true"
+          className={`absolute left-0 top-0 w-max ${fading ? "opacity-0" : "opacity-100"}`}
+          style={{ transition: FADE }}
+        >
+          <TextType
+            as="span"
+            className="whitespace-nowrap!"
+            text={words}
+            loop={false}
+            typingSpeed={TIMING.typeSpeed}
+            initialDelay={TIMING.typeAt}
+            cursorStyle="bar"
+            cursorColor="var(--color-mint)"
+            cursorBlinkDuration={0.5}
+          />
+        </span>
+      )}
+    </span>
+  );
+};
 
 const FadedWord = ({ word, playing }) => {
   const ref = useRef(null);
@@ -293,7 +368,7 @@ const FadedWord = ({ word, playing }) => {
   );
 };
 
-const HeroHeadline = ({ draw, middle, typed, play, onDone, interactive = false, className = "" }) => {
+const HeroHeadline = ({ draw, middle, typed, alt, play, onDone, interactive = false, className = "" }) => {
   const [stage, setStage] = useState("idle"); // idle | playing | fading
 
   useLayoutEffect(() => {
@@ -317,7 +392,13 @@ const HeroHeadline = ({ draw, middle, typed, play, onDone, interactive = false, 
     <h1 data-hero-hide className={className}>
       <DrawnWord word={draw} playing={playing} fading={stage === "fading"} interactive={interactive} />{" "}
       <FadedWord word={middle} playing={playing} />{" "}
-      <TypedWords words={typed} playing={playing} fading={stage === "fading"} />
+      <TypedWords
+        words={typed}
+        alt={alt}
+        playing={playing}
+        fading={stage === "fading"}
+        interactive={interactive}
+      />
     </h1>
   );
 };

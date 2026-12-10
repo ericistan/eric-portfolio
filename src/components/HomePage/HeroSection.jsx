@@ -71,6 +71,7 @@ const Hero = ({ tagline, heading, description, buttons, cardHidden, start }) => 
           draw={heading.draw}
           middle={heading.middle}
           typed={heading.typed}
+          alt={heading.alt}
           play={play}
           onDone={onDone}
           interactive={settled}
@@ -157,7 +158,7 @@ const HeroSection = (props) => {
 
 export const HeroSectionDefaults = {
   tagline: "Eric Tan · Design Engineer · Singapore",
-  heading: { draw: "Design", middle: "to", typed: "pull request." },
+  heading: { draw: "Design", middle: "to", typed: "pull request.", alt: "working code." },
   description:
     "I design products in Paper or Figma, then build them through to the PR. These days that's at Zenko.gg.",
   buttons: [
