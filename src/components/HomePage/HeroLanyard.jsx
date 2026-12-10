@@ -72,7 +72,7 @@ export const HeroCard = ({ hidden }) => (
   <figure className="pointer-events-none w-full max-w-[280px]">
     <img
       src={CARD.front}
-      alt="Eric Tan's portfolio badge: Design Engineer, Singapore"
+      alt="Eric Tan's portfolio badge: Design Engineer"
       width={1024}
       height={1440}
       data-flat-card
