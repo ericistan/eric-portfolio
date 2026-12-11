@@ -13,25 +13,25 @@ export const HowIWorkSectionDefaults = {
       title: "Explore",
       Icon: CompassIcon,
       description:
-        "Before I design anything, I ask if it should exist, who it's for, and what problem it solves. I want to understand the business, the people it serves, their culture and what they want to be.\n\nI talk to the people behind the product and listen for what they care about. Those details end up shaping the build. Small, personal, on-brand touches are what I enjoy building most.",
+        "Before I design anything, I ask if it should exist, who it's for, and what problem it solves. I want to understand the business, the people it serves, their culture and what they want to be.",
     },
     {
       title: "Systemise",
       Icon: GridIcon,
       description:
-        "I frame the problem with the team and go back and forth on what the product needs. Together we map the edge cases, the features and the tech stack they call for.\n\nOnce a design leaves Figma or Paper.design, I build its components in Storybook to prototype every state.",
+        "I frame the problem with the team and map the edge cases, features and tech stack it calls for. Then I build each component in Storybook and prototype every state.",
     },
     {
       title: "Build",
       Icon: BranchIcon,
       description:
-        "I build with Claude Code and other models, with T3 Code as the orchestrator. A bigger model plans, smaller models write the code, and several agents run at once.\n\nI review every diff before I open a PR, so the design and architecture calls stay mine.",
+        "I build with Claude Code and other models, with T3 Code as the orchestrator. A bigger model plans, smaller models write the code, and I review the changes with tests before a PR goes up.",
     },
     {
       title: "Check",
       Icon: MagnifierIcon,
       description:
-        "Before anything ships, agents run review skills on it. Mostly Emil Kowalski's design skills, which help me with UI animation, responsive layouts, accessibility and prototyping.\n\nThen I ask the last question myself: does this make sense?",
+        "Before anything ships, agents run review skills on it. Mostly Emil Kowalski's design skills, which help me with UI animation, responsive layouts, accessibility and prototyping.",
     },
   ],
 };
