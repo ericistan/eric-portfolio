@@ -136,8 +136,18 @@ export const HeroCard = ({ hidden, collapsed }) => {
 // framing: size is the card's share of the box height, the strap runs from
 // the top edge to `top`, and `x` is the strap's horizontal position.
 const PLACEMENTS = {
-  side: { anchor: "right", size: 0.7, strapLength: 0.34, x: 73, top: 23.9, faces: CARD },
-  top: { anchor: "center", size: 0.77, strapLength: 0.12, x: 50, top: 16, faces: CARD_MOBILE },
+  side: { anchor: "right", size: 0.7, strapLength: 0.34, x: 73, top: 23.9, faces: CARD, motion: {} },
+  // On phones the badge fills more of the screen, so it starts only ~17deg
+  // off rest, settles faster and sways less.
+  top: {
+    anchor: "center",
+    size: 0.77,
+    strapLength: 0.12,
+    x: 50,
+    top: 16,
+    faces: CARD_MOBILE,
+    motion: { intro: 0.3, damping: 0.65, breeze: 0.15 },
+  },
 };
 
 // Outline of the badge at its resting place, shown only if the three.js chunk
@@ -161,7 +171,7 @@ const BadgeSkeleton = ({ hidden, x, top, size }) => (
 // the headline on "top"), so the card can swing without being cropped and the
 // strap hangs from the top edge.
 export const LiveLanyard = ({ placement = "side", visible, onReady, onFail }) => {
-  const { anchor, size, strapLength, x, top, faces } = PLACEMENTS[placement];
+  const { anchor, size, strapLength, x, top, faces, motion } = PLACEMENTS[placement];
   return (
     <div aria-hidden="true" className="absolute inset-0">
       <BadgeSkeleton hidden={visible} x={x} top={top} size={size} />
@@ -181,6 +191,7 @@ export const LiveLanyard = ({ placement = "side", visible, onReady, onFail }) =>
               size={size}
               strapLength={strapLength}
               breeze={0.3}
+              {...motion}
             />
             <Ready onReady={onReady} />
           </Suspense>
