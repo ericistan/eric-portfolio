@@ -187,9 +187,39 @@ p {
   opacity: 0;
 }
 
-/* Same script: desktop gets the live badge, so the flat card never shows. */
+/* Same script: where the live badge runs, the flat card never shows. On
+   lanyard-top (touch, small screens) the badge sits above the headline, so
+   its box is reserved and the flat card's space goes. */
 .lanyard-live [data-flat-card] {
   opacity: 0;
+}
+.lanyard-top [data-hero-card] {
+  display: none;
+}
+:root {
+  --badge-slot-height: 20rem;
+}
+/* The badge's box above the headline. React sets data-open; the pre-paint
+   class does the same before hydration so nothing shifts. Bleeds to the
+   viewport edges below lg so a dragged card isn't clipped. */
+.lanyard-top [data-badge-slot],
+[data-badge-slot][data-open] {
+  height: var(--badge-slot-height);
+  margin: -4rem 0 1rem;
+}
+@media (min-width: 48rem) {
+  .lanyard-top [data-badge-slot],
+  [data-badge-slot][data-open] {
+    margin-top: -6rem;
+  }
+}
+@media (max-width: 63.99rem) {
+  .lanyard-top [data-badge-slot],
+  [data-badge-slot][data-open] {
+    left: 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+  }
 }
 
 /* Badge placeholder for slow loads. Waits 400ms so fast loads never see it,
@@ -508,42 +538,7 @@ p {
   transform: rotate(calc(-120deg + 20deg * var(--fig-dir, 1)));
 }
 
-/* Hero card (flat): swing-in and flip */
-.hero-card-swing {
-  transform-origin: 50% 0;
-  animation: hero-card-swing 1500ms linear var(--swing-delay, 0ms) backwards;
-}
-@keyframes hero-card-swing {
-  0% {
-    transform: rotate(9deg);
-    opacity: 0;
-    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
-  }
-  8% {
-    opacity: 1;
-  }
-  24% {
-    transform: rotate(-5.5deg);
-    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
-  }
-  44% {
-    transform: rotate(3.2deg);
-    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
-  }
-  62% {
-    transform: rotate(-1.8deg);
-    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
-  }
-  80% {
-    transform: rotate(0.8deg);
-    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
-  }
-  100% {
-    transform: rotate(0deg);
-    opacity: 1;
-  }
-}
-
+/* Hero card (flat): flip */
 .hero-card-flip {
   perspective: 1200px;
   -webkit-tap-highlight-color: transparent;
@@ -565,9 +560,6 @@ p {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-card-swing {
-    animation: none;
-  }
   /* No rotation: swap the faces with a quick fade instead. */
   .hero-card-flip[aria-pressed="true"] .hero-card-inner {
     transform: none;

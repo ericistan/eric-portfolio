@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { BiLogoLinkedinSquare } from "react-icons/bi";
 import { RxChevronRight } from "react-icons/rx";
 import { pillBase, pillOutline, pillPrimary } from "../pill";
-import { canRunLive, HeroCard, LiveLanyard, useLiveLanyard } from "./HeroLanyard.jsx";
+import { CARD_ALT, canRunLive, HeroCard, LiveLanyard, useLiveLanyard } from "./HeroLanyard.jsx";
 import HeroHeadline, { headlineDuration } from "./HeroHeadline.jsx";
 
 // Module-scoped, so it resets on every full page load.
@@ -31,8 +31,7 @@ const useHeroIntro = (blockRef, typed, start) => {
   // client-side navigation, so returning to Home in-app stays still.
   useLayoutEffect(() => {
     if (skip.current !== null) return;
-    skip.current =
-      introPlayed || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    skip.current = introPlayed || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     introPlayed = true;
     if (skip.current) {
       document.documentElement.classList.remove("hero-intro");
@@ -50,7 +49,12 @@ const useHeroIntro = (blockRef, typed, start) => {
         { opacity: 0, transform: "translateY(8px)" },
         { opacity: 1, transform: "translateY(0)" },
       ],
-      { duration: 380, delay: headlineDuration(typed) - 200, easing: EASE, fill: "backwards" },
+      {
+        duration: 380,
+        delay: headlineDuration(typed) - 200,
+        easing: EASE,
+        fill: "backwards",
+      },
     );
     // Animations now hold the start frame, so the pre-paint hide can go.
     document.documentElement.classList.remove("hero-intro");
@@ -59,57 +63,60 @@ const useHeroIntro = (blockRef, typed, start) => {
   return { play, settled, onDone };
 };
 
-const Hero = ({ tagline, heading, description, buttons, cardHidden, start }) => {
+const Hero = ({ tagline, heading, description, buttons, mode, liveOn, topSlot, start }) => {
   const blockRef = useRef(null);
   const { play, settled, onDone } = useHeroIntro(blockRef, heading.typed, start);
 
   return (
-    <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-x-20">
-      <div className="pointer-events-auto">
-        <p className="label-mono mb-6 text-accent md:mb-8">{tagline}</p>
-        <HeroHeadline
-          draw={heading.draw}
-          middle={heading.middle}
-          typed={heading.typed}
-          alt={heading.alt}
-          play={play}
-          onDone={onDone}
-          interactive={settled}
-          className="mb-8 text-[clamp(3rem,8vw,6.5rem)] font-normal leading-[0.95] tracking-[-0.04em] text-balance md:mb-10"
-        />
-        <div ref={blockRef} data-hero-hide>
-          <p className="max-w-xl text-xl leading-relaxed text-pretty">{description}</p>
-          <div className="mt-8 flex flex-wrap items-center gap-3 md:mt-10">
-            {buttons.map((button) => {
-              const classes = `${pillBase} ${button.variant === "primary" ? pillPrimary : pillOutline}`;
-              const content = (
-                <>
-                  {button.iconLeft}
-                  {button.title}
-                  {button.iconRight}
-                </>
-              );
-              return button.url ? (
-                <Link key={button.title} to={button.url} className={classes}>
-                  {content}
-                </Link>
-              ) : (
-                <a
-                  key={button.title}
-                  href={button.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={classes}
-                >
-                  {content}
-                </a>
-              );
-            })}
+    <>
+      {topSlot}
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-x-20">
+        <div className="pointer-events-auto">
+          <p className="label-mono mb-6 text-accent md:mb-8">{tagline}</p>
+          <HeroHeadline
+            draw={heading.draw}
+            middle={heading.middle}
+            typed={heading.typed}
+            alt={heading.alt}
+            play={play}
+            onDone={onDone}
+            interactive={settled}
+            className="mb-8 text-[clamp(3rem,8vw,6.5rem)] font-normal leading-[0.95] tracking-[-0.04em] text-balance md:mb-10"
+          />
+          <div ref={blockRef} data-hero-hide>
+            <p className="max-w-xl text-xl leading-relaxed text-pretty">{description}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-3 md:mt-10">
+              {buttons.map((button) => {
+                const classes = `${pillBase} ${button.variant === "primary" ? pillPrimary : pillOutline}`;
+                const content = (
+                  <>
+                    {button.iconLeft}
+                    {button.title}
+                    {button.iconRight}
+                  </>
+                );
+                return button.url ? (
+                  <Link key={button.title} to={button.url} className={classes}>
+                    {content}
+                  </Link>
+                ) : (
+                  <a
+                    key={button.title}
+                    href={button.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={classes}
+                  >
+                    {content}
+                  </a>
+                );
+              })}
+            </div>
           </div>
         </div>
+        <HeroCard hidden={liveOn} collapsed={liveOn && mode === "top"} />
       </div>
-      <HeroCard hidden={cardHidden} />
-    </div>
+    </>
   );
 };
 
@@ -119,7 +126,7 @@ const HeroSection = (props) => {
     ...props,
   };
 
-  const live = useLiveLanyard();
+  const mode = useLiveLanyard();
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   // The headline starts once the badge is in. Without a live badge it starts
@@ -142,15 +149,37 @@ const HeroSection = (props) => {
     const timer = setTimeout(() => setStart(true), BADGE_WAIT);
     return () => clearTimeout(timer);
   }, []);
-  const showLive = live && ready;
+  const liveOn = mode !== null && !failed;
+  const showLive = mode !== null && ready;
 
-  // The text column sits above the live badge (pointer-events-auto) and the
-  // rest of the container lets pointer events through to the canvas.
+  // "side": the badge fills the hero box behind the text, and the text column
+  // sits above it (pointer-events-auto) while the rest of the container lets
+  // pointer events through to the canvas.
+  // "top": the badge gets its own box above the headline. The box keeps its
+  // height from the first paint (the pre-paint script sets lanyard-top), so
+  // nothing shifts when the badge arrives.
+  const topSlot = (
+    <div
+      data-badge-slot
+      data-open={mode === "top" && !failed ? "" : undefined}
+      className="pointer-events-auto relative h-0"
+    >
+      {mode === "top" && !failed && (
+        <>
+          <LiveLanyard placement="top" visible={showLive} onReady={onReady} onFail={onFail} />
+          <p className="sr-only">{CARD_ALT}</p>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <section className="relative overflow-hidden px-[5%] py-16 md:py-24 lg:py-28">
-      {live && !failed && <LiveLanyard visible={showLive} onReady={onReady} onFail={onFail} />}
+      {mode === "side" && !failed && (
+        <LiveLanyard placement="side" visible={showLive} onReady={onReady} onFail={onFail} />
+      )}
       <div className="page-container pointer-events-none relative">
-        <Hero {...feature} cardHidden={live && !failed} start={start} />
+        <Hero {...feature} mode={mode} liveOn={liveOn} topSlot={topSlot} start={start} />
       </div>
     </section>
   );
@@ -158,7 +187,12 @@ const HeroSection = (props) => {
 
 export const HeroSectionDefaults = {
   tagline: "Eric Tan · Design Engineer · Singapore",
-  heading: { draw: "Design", middle: "to", typed: "pull request.", alt: "working code." },
+  heading: {
+    draw: "Design",
+    middle: "to",
+    typed: "pull request.",
+    alt: "working code.",
+  },
   description:
     "I design products in Paper or Figma, then build them through to the PR. These days that's at Zenko.gg.",
   buttons: [

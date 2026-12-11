@@ -1190,28 +1190,60 @@ const Lanyard = ({
       body.angular.addScaledVector(up, FLIP_SPIN * direction);
     };
 
+    const beginGrab = (point, reach, event) => {
+      sim.grab = {
+        local: point.clone().sub(sim.body.position).applyQuaternion(sim.body.quaternion.clone().invert()),
+        rotation: sim.body.quaternion.clone(),
+        reach,
+        from: point.clone(),
+        target: point.clone()
+      };
+      press = { x: event.clientX, y: event.clientY, time: performance.now(), point: point.clone() };
+      canvas.setPointerCapture?.(event.pointerId);
+      setCursor('grabbing');
+      start();
+    };
+
+    // Touch waits for a few px of horizontal travel before grabbing, so a
+    // vertical swipe is left to the browser to scroll the page (it then sends
+    // pointercancel) and a quick tap still flips the card.
+    let pending = null;
+
     const onPointerDown = event => {
       if (!settingsRef.current.interactive || event.button > 0) return;
       toPointer(event);
       const hit = pickCard();
       if (!hit) return;
-      sim.grab = {
-        local: hit.point.clone().sub(sim.body.position).applyQuaternion(sim.body.quaternion.clone().invert()),
-        rotation: sim.body.quaternion.clone(),
-        reach: hit.distance,
-        from: hit.point.clone(),
-        target: hit.point.clone()
-      };
-      press = { x: event.clientX, y: event.clientY, time: performance.now(), point: hit.point.clone() };
-      canvas.setPointerCapture?.(event.pointerId);
-      setCursor('grabbing');
+      if (event.pointerType === 'touch') {
+        pending = {
+          id: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+          time: performance.now(),
+          point: hit.point.clone(),
+          reach: hit.distance
+        };
+        return;
+      }
+      beginGrab(hit.point, hit.distance, event);
       event.preventDefault();
-      start();
     };
 
     const onPointerMove = event => {
       if (!settingsRef.current.interactive) return;
       toPointer(event);
+      if (pending && pending.id === event.pointerId) {
+        const dx = event.clientX - pending.x;
+        const dy = event.clientY - pending.y;
+        if (Math.hypot(dx, dy) > 6) {
+          const taken = pending;
+          pending = null;
+          if (Math.abs(dx) >= Math.abs(dy)) {
+            beginGrab(taken.point, taken.reach, { clientX: taken.x, clientY: taken.y, pointerId: event.pointerId });
+            press = null;
+          }
+        }
+      }
       if (sim.grab) {
         if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) press = null;
         raycaster.ray.at(sim.grab.reach, sim.grab.target);
@@ -1224,6 +1256,16 @@ const Lanyard = ({
     };
 
     const onPointerUp = event => {
+      if (pending && pending.id === event.pointerId) {
+        const tap = event.type === 'pointerup' && performance.now() - pending.time < 450;
+        const point = pending.point;
+        pending = null;
+        if (tap) {
+          flip(point);
+          start();
+        }
+        return;
+      }
       if (!sim.grab) return;
       sim.grab = null;
       if (press && event.type === 'pointerup' && performance.now() - press.time < 450) flip(press.point);
@@ -1233,18 +1275,11 @@ const Lanyard = ({
       start();
     };
 
-    const onTouchStart = event => {
-      if (!settingsRef.current.interactive || event.touches.length !== 1) return;
-      toPointer(event.touches[0]);
-      if (pickCard()) event.preventDefault();
-    };
-
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
     canvas.addEventListener('lostpointercapture', onPointerUp);
-    canvas.addEventListener('touchstart', onTouchStart, { passive: false });
 
     const resize = () => {
       view.width = Math.max(1, container.clientWidth);
@@ -1282,7 +1317,6 @@ const Lanyard = ({
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('lostpointercapture', onPointerUp);
-      canvas.removeEventListener('touchstart', onTouchStart);
       [bodyMesh, frontMesh, backMesh, ring, clampMesh, eyelet, band].forEach(mesh => mesh.geometry?.dispose());
       [frontMaterial, backMaterial, edgeMaterial, metalMaterial, bandMaterial].forEach(material => material.dispose());
       [frontTexture, backTexture, strapTexture, grain, weave].forEach(texture => texture.dispose());

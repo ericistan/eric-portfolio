@@ -1,5 +1,5 @@
-import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { LIVE_QUERY } from "../../lib/lanyardQuery";
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
+import { LIVE_QUERY, MOTION_QUERY } from "../../lib/lanyardQuery";
 
 const Lanyard = lazy(() => import("../Lanyard.jsx"));
 
@@ -9,8 +9,9 @@ const CARD = {
   strap: "/lanyard/strap.webp",
 };
 
-// The live badge only runs where it can be dragged with a mouse and motion is
-// welcome. Everyone else gets the flat card.
+// The live badge runs wherever motion is welcome and WebGL exists: on the
+// right of the hero with a mouse ("side"), or at the top of it on touch and
+// small screens ("top"). Everyone else gets the flat card.
 const hasWebGL = () => {
   try {
     const canvas = document.createElement("canvas");
@@ -20,25 +21,31 @@ const hasWebGL = () => {
   }
 };
 
+const liveMode = () => {
+  if (window.matchMedia(LIVE_QUERY).matches) return "side";
+  return window.matchMedia(MOTION_QUERY).matches ? "top" : null;
+};
+
 // Synchronous check, for callers that need the answer before useLiveLanyard
 // has run its effect.
-export const canRunLive = () => window.matchMedia(LIVE_QUERY).matches && hasWebGL();
+export const canRunLive = () => liveMode() !== null && hasWebGL();
 
 // Layout effect, so the flat card is already hidden on the first client paint
 // (client-side navigation has no pre-paint script to do it).
+// Returns "side", "top" or null.
 export const useLiveLanyard = () => {
-  const [live, setLive] = useState(false);
+  const [mode, setMode] = useState(null);
   useLayoutEffect(() => {
-    // React owns the flat card from here; drop the pre-paint hide.
-    document.documentElement.classList.remove("lanyard-live");
+    // React owns the flat card from here; drop the pre-paint classes.
+    document.documentElement.classList.remove("lanyard-live", "lanyard-top");
     if (!hasWebGL()) return undefined;
-    const mq = window.matchMedia(LIVE_QUERY);
-    const update = () => setLive(mq.matches);
+    const queries = [window.matchMedia(LIVE_QUERY), window.matchMedia(MOTION_QUERY)];
+    const update = () => setMode(liveMode());
     update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
+    queries.forEach((mq) => mq.addEventListener("change", update));
+    return () => queries.forEach((mq) => mq.removeEventListener("change", update));
   }, []);
-  return live;
+  return mode;
 };
 
 // If the three.js chunk fails to load (offline, deploy mid-session), keep the
@@ -66,65 +73,16 @@ const Ready = ({ onReady }) => {
   return null;
 };
 
-const CARD_ALT = "Eric Tan's portfolio badge: Design Engineer";
-const SWUNG_KEY = "heroCardSwung";
-
-// Plays the swing-in once per session, when the card is first on screen.
-// Returns a delay in ms when it should play, or null.
-const useSwingIn = (ref) => {
-  const [delay, setDelay] = useState(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || canRunLive()) return undefined;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    try {
-      if (sessionStorage.getItem(SWUNG_KEY)) return undefined;
-    } catch {
-      // Storage blocked: just play it.
-    }
-    const play = (ms) => {
-      try {
-        sessionStorage.setItem(SWUNG_KEY, "1");
-      } catch {
-        // Ignore.
-      }
-      setDelay(ms);
-    };
-    const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.7) {
-      // In view on load: give the headline a short head start.
-      play(300);
-      return undefined;
-    }
-    // Below the fold: swing when it scrolls into view.
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        io.disconnect();
-        play(0);
-      },
-      { threshold: 0.4 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [ref]);
-  return delay;
-};
-
-// Flat card: the fallback on touch, small screens, reduced motion and no
-// WebGL, or if the live badge fails to load. It hangs from its top centre and
-// swings in once per session, and a tap flips it to the back.
-export const HeroCard = ({ hidden }) => {
-  const figureRef = useRef(null);
+export const CARD_ALT = "Eric Tan's portfolio badge: Design Engineer";
+// Flat card: the fallback for reduced motion and no WebGL, or if the live
+// badge fails to load. A tap flips it to the back. While the live badge is up
+// it stays hidden ("side": keeps its space beside the text; "top": gone, the
+// badge sits above the text instead).
+export const HeroCard = ({ hidden, collapsed }) => {
   const [flipped, setFlipped] = useState(false);
-  const swingDelay = useSwingIn(figureRef);
 
   return (
-    <figure
-      ref={figureRef}
-      className={`w-full max-w-[280px] ${swingDelay !== null ? "hero-card-swing" : ""}`}
-      style={swingDelay ? { "--swing-delay": `${swingDelay}ms` } : undefined}
-    >
+    <figure data-hero-card className={`w-full max-w-[280px] ${collapsed ? "hidden" : ""}`}>
       <button
         type="button"
         data-flat-card
@@ -159,47 +117,60 @@ export const HeroCard = ({ hidden }) => {
   );
 };
 
+// Where the badge rests in its box, per placement. Numbers mirror Lanyard's
+// framing: size is the card's share of the box height, the strap runs from
+// the top edge to `top`, and `x` is the strap's horizontal position.
+const PLACEMENTS = {
+  side: { anchor: "right", size: 0.7, strapLength: 0.34, x: 73, top: 23.9 },
+  top: { anchor: "center", size: 0.62, strapLength: 0.3, x: 50, top: 20 },
+};
+
 // Outline of the badge at its resting place, shown only if the three.js chunk
-// is slow (it waits 400ms before appearing). The numbers mirror Lanyard's
-// framing for size 0.7, strapLength 0.34 and anchor "right": the card is 70%
-// of the box tall, its top sits 23.9% down, centred 73% across. The badge swings
-// in and settles into it as it fades.
-const BadgeSkeleton = ({ hidden }) => (
+// is slow (it waits 400ms before appearing). The badge swings in and settles
+// into it as it fades.
+const BadgeSkeleton = ({ hidden, x, top, size }) => (
   <div
     className={`absolute inset-0 transition-opacity duration-200 ease-out ${hidden ? "opacity-0" : ""}`}
   >
     <div className="badge-skeleton absolute inset-0">
-      <span className="absolute left-[73%] top-0 h-[23.9%] w-px bg-rule" />
-      <span className="absolute left-[73%] top-[23.9%] h-[70%] -translate-x-1/2 rounded-[4.1%/2.9%] border border-rule bg-pill/60 aspect-[1.6/2.25]" />
+      <span className="absolute top-0 w-px bg-rule" style={{ left: `${x}%`, height: `${top}%` }} />
+      <span
+        className="absolute -translate-x-1/2 rounded-[4.1%/2.9%] border border-rule bg-pill/60 aspect-[1.6/2.25]"
+        style={{ left: `${x}%`, top: `${top}%`, height: `${size * 100}%` }}
+      />
     </div>
   </div>
 );
 
-// Fills the whole hero box behind the text, so the card can swing without
-// being cropped and the strap hangs from the box's top edge.
-export const LiveLanyard = ({ visible, onReady, onFail }) => (
-  <div aria-hidden="true" className="absolute inset-0">
-    <BadgeSkeleton hidden={visible} />
-    <div
-      className={`absolute inset-0 transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}
-    >
-      <LanyardBoundary onFail={onFail}>
-        <Suspense fallback={null}>
-          <Lanyard
-            frontImage={CARD.front}
-            backImage={CARD.back}
-            strapImage={CARD.strap}
-            anchor="right"
-            finish="metallic"
-            cornerRadius={0.12}
-            metal="graphite"
-            size={0.7}
-            strapLength={0.34}
-            breeze={0.3}
-          />
-          <Ready onReady={onReady} />
-        </Suspense>
-      </LanyardBoundary>
+// Fills its positioned parent (the whole hero box on "side", the slot above
+// the headline on "top"), so the card can swing without being cropped and the
+// strap hangs from the top edge.
+export const LiveLanyard = ({ placement = "side", visible, onReady, onFail }) => {
+  const { anchor, size, strapLength, x, top } = PLACEMENTS[placement];
+  return (
+    <div aria-hidden="true" className="absolute inset-0">
+      <BadgeSkeleton hidden={visible} x={x} top={top} size={size} />
+      <div
+        className={`absolute inset-0 transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}
+      >
+        <LanyardBoundary onFail={onFail}>
+          <Suspense fallback={null}>
+            <Lanyard
+              frontImage={CARD.front}
+              backImage={CARD.back}
+              strapImage={CARD.strap}
+              anchor={anchor}
+              finish="metallic"
+              cornerRadius={0.12}
+              metal="graphite"
+              size={size}
+              strapLength={strapLength}
+              breeze={0.3}
+            />
+            <Ready onReady={onReady} />
+          </Suspense>
+        </LanyardBoundary>
+      </div>
     </div>
-  </div>
-);
+  );
+};
