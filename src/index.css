@@ -197,7 +197,7 @@ p {
   display: none;
 }
 :root {
-  --badge-slot-height: 20rem;
+  --badge-slot-height: 24.5rem;
 }
 /* The badge's box above the headline. React sets data-open; the pre-paint
    class does the same before hydration so nothing shifts. Bleeds to the

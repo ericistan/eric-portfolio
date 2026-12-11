@@ -72,7 +72,7 @@ const Hero = ({ tagline, heading, description, buttons, mode, liveOn, topSlot, s
       {topSlot}
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-x-20">
         <div className="pointer-events-auto">
-          <p className="label-mono mb-6 text-accent md:mb-8">{tagline}</p>
+          <p className="label-mono mb-10 text-accent md:mb-8">{tagline}</p>
           <HeroHeadline
             draw={heading.draw}
             middle={heading.middle}
