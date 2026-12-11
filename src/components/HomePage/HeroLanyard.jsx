@@ -9,6 +9,15 @@ const CARD = {
   strap: "/lanyard/strap.webp",
 };
 
+// Phone faces: the same card with fewer, bigger elements, so the type stays
+// readable at ~215px wide. Used by the "top" badge and by the flat card
+// wherever the live "side" badge would not run.
+const CARD_MOBILE = {
+  front: "/lanyard/card-front-mobile.webp",
+  back: "/lanyard/card-back-mobile.webp",
+};
+const NOT_SIDE_MEDIA = "not all and (min-width: 1024px) and (hover: hover) and (pointer: fine)";
+
 // The live badge runs wherever motion is welcome and WebGL exists: on the
 // right of the hero with a mouse ("side"), or at the top of it on touch and
 // small screens ("top"). Everyone else gets the flat card.
@@ -93,23 +102,29 @@ export const HeroCard = ({ hidden, collapsed }) => {
         className={`hero-card-flip pointer-events-auto block aspect-[1024/1440] w-full cursor-pointer touch-manipulation rounded-[6px] transition-[opacity,scale] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint active:scale-[0.98] ${hidden ? "pointer-events-none opacity-0" : "opacity-100"}`}
       >
         <span className="hero-card-inner block size-full">
-          <img
-            src={CARD.front}
-            alt={CARD_ALT}
-            width={1024}
-            height={1440}
-            className="hero-card-face hero-card-face-front size-full rounded-[6px]"
-            fetchPriority="high"
-            decoding="async"
-          />
-          <img
-            src={CARD.back}
-            alt=""
-            width={1024}
-            height={1440}
-            className="hero-card-face hero-card-face-back absolute inset-0 size-full rounded-[6px]"
-            decoding="async"
-          />
+          <picture className="contents">
+            <source media={NOT_SIDE_MEDIA} srcSet={CARD_MOBILE.front} />
+            <img
+              src={CARD.front}
+              alt={CARD_ALT}
+              width={1024}
+              height={1440}
+              className="hero-card-face hero-card-face-front size-full rounded-[6px]"
+              fetchPriority="high"
+              decoding="async"
+            />
+          </picture>
+          <picture className="contents">
+            <source media={NOT_SIDE_MEDIA} srcSet={CARD_MOBILE.back} />
+            <img
+              src={CARD.back}
+              alt=""
+              width={1024}
+              height={1440}
+              className="hero-card-face hero-card-face-back absolute inset-0 size-full rounded-[6px]"
+              decoding="async"
+            />
+          </picture>
         </span>
       </button>
       {hidden && <figcaption className="sr-only">{CARD_ALT}</figcaption>}
@@ -121,8 +136,8 @@ export const HeroCard = ({ hidden, collapsed }) => {
 // framing: size is the card's share of the box height, the strap runs from
 // the top edge to `top`, and `x` is the strap's horizontal position.
 const PLACEMENTS = {
-  side: { anchor: "right", size: 0.7, strapLength: 0.34, x: 73, top: 23.9 },
-  top: { anchor: "center", size: 0.62, strapLength: 0.3, x: 50, top: 20 },
+  side: { anchor: "right", size: 0.7, strapLength: 0.34, x: 73, top: 23.9, faces: CARD },
+  top: { anchor: "center", size: 0.77, strapLength: 0.12, x: 50, top: 16, faces: CARD_MOBILE },
 };
 
 // Outline of the badge at its resting place, shown only if the three.js chunk
@@ -146,7 +161,7 @@ const BadgeSkeleton = ({ hidden, x, top, size }) => (
 // the headline on "top"), so the card can swing without being cropped and the
 // strap hangs from the top edge.
 export const LiveLanyard = ({ placement = "side", visible, onReady, onFail }) => {
-  const { anchor, size, strapLength, x, top } = PLACEMENTS[placement];
+  const { anchor, size, strapLength, x, top, faces } = PLACEMENTS[placement];
   return (
     <div aria-hidden="true" className="absolute inset-0">
       <BadgeSkeleton hidden={visible} x={x} top={top} size={size} />
@@ -156,8 +171,8 @@ export const LiveLanyard = ({ placement = "side", visible, onReady, onFail }) =>
         <LanyardBoundary onFail={onFail}>
           <Suspense fallback={null}>
             <Lanyard
-              frontImage={CARD.front}
-              backImage={CARD.back}
+              frontImage={faces.front}
+              backImage={faces.back}
               strapImage={CARD.strap}
               anchor={anchor}
               finish="metallic"
