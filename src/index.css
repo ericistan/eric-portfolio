@@ -212,8 +212,8 @@ p {
   }
 }
 
-/* How I work step icons. Rest frame by default; the hover sequence only
-   runs where hover exists and motion is allowed. Delays sit on the hover
+/* How I work step icons. Rest frame by default; the sequence plays while the
+   card is data-active (hover or touch), and only if motion is allowed. Delays sit on the hover
    state only, so leaving reverses immediately. */
 .step-icon * {
   transform-box: fill-box;
@@ -367,44 +367,46 @@ p {
   to { transform: translateX(-2.5px) rotate(360deg) translateX(2.5px) rotate(-360deg); }
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .how-step:hover .icon-compass .needle {
+/* HowIWorkSection sets data-active on mouse hover, or on touch for the card
+   nearest the viewport middle. */
+@media (prefers-reduced-motion: no-preference) {
+  .how-step[data-active] .icon-compass .needle {
     transform: rotate(0deg);
     animation: needle-search 600ms ease-in-out both;
   }
-  .how-step:hover .icon-compass .water {
+  .how-step[data-active] .icon-compass .water {
     transform: translateY(-3px);
     transition: transform 580ms cubic-bezier(0.37, 0, 0.63, 1);
   }
-  .how-step:hover .icon-compass .water-tilt {
+  .how-step[data-active] .icon-compass .water-tilt {
     animation: water-slosh 600ms ease-in-out both;
   }
-  .how-step:hover .icon-compass .water-surface {
+  .how-step[data-active] .icon-compass .water-surface {
     animation: water-drift 1600ms linear infinite;
   }
-  .how-step:hover .icon-compass .needle-north {
+  .how-step[data-active] .icon-compass .needle-north {
     fill: var(--color-background-primary);
     stroke: var(--color-background-primary);
     transition-delay: 540ms;
   }
-  .how-step:hover .icon-compass .needle-south {
+  .how-step[data-active] .icon-compass .needle-south {
     stroke: var(--color-background-primary);
   }
-  .how-step:hover .icon-compass .needle-pin {
+  .how-step[data-active] .icon-compass .needle-pin {
     fill: var(--color-background-primary);
   }
-  .how-step:hover .icon-compass .north-tick {
+  .how-step[data-active] .icon-compass .north-tick {
     stroke: var(--color-text-primary);
     transition-delay: 540ms;
   }
-  .how-step:hover .icon-compass .needle-north {
+  .how-step[data-active] .icon-compass .needle-north {
     animation: north-pulse 1400ms 700ms ease-in-out infinite;
   }
-  .how-step:hover .icon-compass .north-tick {
+  .how-step[data-active] .icon-compass .north-tick {
     animation: north-tick-pulse 1400ms 700ms ease-in-out infinite;
   }
 
-  .how-step:hover .icon-grid .cell {
+  .how-step[data-active] .icon-grid .cell {
     transform: none;
     fill: var(--cell-fill);
     stroke: var(--cell-fill);
@@ -413,57 +415,57 @@ p {
       fill 150ms var(--fill-delay),
       stroke 150ms var(--fill-delay);
   }
-  .how-step:hover .icon-grid .cell-1 { --fill-delay: 540ms; }
-  .how-step:hover .icon-grid .cell-2 { --fill-delay: 580ms; }
-  .how-step:hover .icon-grid .cell-3 { --fill-delay: 620ms; }
-  .how-step:hover .icon-grid .cell-4 { --fill-delay: 660ms; }
-  .how-step:hover .icon-grid .scan {
+  .how-step[data-active] .icon-grid .cell-1 { --fill-delay: 540ms; }
+  .how-step[data-active] .icon-grid .cell-2 { --fill-delay: 580ms; }
+  .how-step[data-active] .icon-grid .cell-3 { --fill-delay: 620ms; }
+  .how-step[data-active] .icon-grid .cell-4 { --fill-delay: 660ms; }
+  .how-step[data-active] .icon-grid .scan {
     animation: step-scan 220ms 320ms ease-in-out both;
   }
-  .how-step:hover .icon-grid .cell {
+  .how-step[data-active] .icon-grid .cell {
     animation: grid-rotate 2400ms 900ms ease-in-out infinite;
   }
 
-  .how-step:hover .icon-branch .planner {
+  .how-step[data-active] .icon-branch .planner {
     fill: var(--color-mint);
     stroke: var(--color-mint);
   }
-  .how-step:hover .icon-branch .branches {
+  .how-step[data-active] .icon-branch .branches {
     stroke-dashoffset: 0;
     transition: stroke-dashoffset 220ms 120ms var(--ease-out-soft);
   }
-  .how-step:hover .icon-branch .worker {
+  .how-step[data-active] .icon-branch .worker {
     fill: var(--color-mint);
     stroke: var(--color-mint);
   }
-  .how-step:hover .icon-branch .worker-1 {
+  .how-step[data-active] .icon-branch .worker-1 {
     transition-delay: 300ms;
     animation: worker-busy 1100ms 500ms ease-in-out infinite;
   }
-  .how-step:hover .icon-branch .worker-2 {
+  .how-step[data-active] .icon-branch .worker-2 {
     transition-delay: 350ms;
     animation: worker-busy 1500ms 750ms ease-in-out infinite;
   }
-  .how-step:hover .icon-branch .worker-3 {
+  .how-step[data-active] .icon-branch .worker-3 {
     transition-delay: 400ms;
     animation: worker-busy 900ms 950ms ease-in-out infinite;
   }
-  .how-step:hover .icon-branch .planner {
+  .how-step[data-active] .icon-branch .planner {
     animation: planner-dispatch 1800ms 600ms ease-in-out infinite;
   }
 
-  .how-step:hover .icon-magnifier .lens {
+  .how-step[data-active] .icon-magnifier .lens {
     transform: translate(21px, 9px);
     stroke: var(--color-mint);
     transition:
       transform 460ms cubic-bezier(0.65, 0, 0.35, 1),
       stroke 150ms 320ms;
   }
-  .how-step:hover .icon-magnifier .read {
+  .how-step[data-active] .icon-magnifier .read {
     stroke-dashoffset: 0;
     transition: stroke-dashoffset 460ms cubic-bezier(0.65, 0, 0.35, 1);
   }
-  .how-step:hover .icon-magnifier .lens-orbit {
+  .how-step[data-active] .icon-magnifier .lens-orbit {
     animation: lens-orbit 3200ms 460ms linear infinite;
   }
 }
@@ -504,6 +506,85 @@ p {
 }
 .tool-figure[data-pose="knocked"] .stickman-arm-r {
   transform: rotate(calc(-120deg + 20deg * var(--fig-dir, 1)));
+}
+
+/* Hero card (flat): swing-in and flip */
+.hero-card-swing {
+  transform-origin: 50% 0;
+  animation: hero-card-swing 1500ms linear var(--swing-delay, 0ms) backwards;
+}
+@keyframes hero-card-swing {
+  0% {
+    transform: rotate(9deg);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  8% {
+    opacity: 1;
+  }
+  24% {
+    transform: rotate(-5.5deg);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  44% {
+    transform: rotate(3.2deg);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  62% {
+    transform: rotate(-1.8deg);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  80% {
+    transform: rotate(0.8deg);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  100% {
+    transform: rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.hero-card-flip {
+  perspective: 1200px;
+  -webkit-tap-highlight-color: transparent;
+}
+.hero-card-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 550ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.hero-card-flip[aria-pressed="true"] .hero-card-inner {
+  transform: rotateY(180deg);
+}
+.hero-card-face {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.hero-card-face-back {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-card-swing {
+    animation: none;
+  }
+  /* No rotation: swap the faces with a quick fade instead. */
+  .hero-card-flip[aria-pressed="true"] .hero-card-inner {
+    transform: none;
+  }
+  .hero-card-face-back {
+    transform: none;
+    opacity: 0;
+  }
+  .hero-card-face {
+    transition: opacity 150ms ease-out;
+  }
+  .hero-card-flip[aria-pressed="true"] .hero-card-face-front {
+    opacity: 0;
+  }
+  .hero-card-flip[aria-pressed="true"] .hero-card-face-back {
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

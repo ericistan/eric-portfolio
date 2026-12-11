@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LIVE_QUERY } from "../../lib/lanyardQuery";
 
 const Lanyard = lazy(() => import("../Lanyard.jsx"));
@@ -66,22 +66,98 @@ const Ready = ({ onReady }) => {
   return null;
 };
 
+const CARD_ALT = "Eric Tan's portfolio badge: Design Engineer";
+const SWUNG_KEY = "heroCardSwung";
+
+// Plays the swing-in once per session, when the card is first on screen.
+// Returns a delay in ms when it should play, or null.
+const useSwingIn = (ref) => {
+  const [delay, setDelay] = useState(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || canRunLive()) return undefined;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    try {
+      if (sessionStorage.getItem(SWUNG_KEY)) return undefined;
+    } catch {
+      // Storage blocked: just play it.
+    }
+    const play = (ms) => {
+      try {
+        sessionStorage.setItem(SWUNG_KEY, "1");
+      } catch {
+        // Ignore.
+      }
+      setDelay(ms);
+    };
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.7) {
+      // In view on load: give the headline a short head start.
+      play(300);
+      return undefined;
+    }
+    // Below the fold: swing when it scrolls into view.
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        play(0);
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref]);
+  return delay;
+};
+
 // Flat card: the fallback on touch, small screens, reduced motion and no
-// WebGL, or if the live badge fails to load.
-export const HeroCard = ({ hidden }) => (
-  <figure className="pointer-events-none w-full max-w-[280px]">
-    <img
-      src={CARD.front}
-      alt="Eric Tan's portfolio badge: Design Engineer"
-      width={1024}
-      height={1440}
-      data-flat-card
-      className={`aspect-[1024/1440] w-full rounded-[6px] transition-opacity duration-300 ${hidden ? "opacity-0" : "opacity-100"}`}
-      fetchPriority="high"
-      decoding="async"
-    />
-  </figure>
-);
+// WebGL, or if the live badge fails to load. It hangs from its top centre and
+// swings in once per session, and a tap flips it to the back.
+export const HeroCard = ({ hidden }) => {
+  const figureRef = useRef(null);
+  const [flipped, setFlipped] = useState(false);
+  const swingDelay = useSwingIn(figureRef);
+
+  return (
+    <figure
+      ref={figureRef}
+      className={`w-full max-w-[280px] ${swingDelay !== null ? "hero-card-swing" : ""}`}
+      style={swingDelay ? { "--swing-delay": `${swingDelay}ms` } : undefined}
+    >
+      <button
+        type="button"
+        data-flat-card
+        aria-label="Flip badge"
+        aria-pressed={flipped}
+        inert={hidden}
+        onClick={() => setFlipped((f) => !f)}
+        className={`hero-card-flip pointer-events-auto block aspect-[1024/1440] w-full cursor-pointer touch-manipulation rounded-[6px] transition-[opacity,scale] duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mint active:scale-[0.98] ${hidden ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      >
+        <span className="hero-card-inner block size-full">
+          <img
+            src={CARD.front}
+            alt={CARD_ALT}
+            width={1024}
+            height={1440}
+            className="hero-card-face hero-card-face-front size-full rounded-[6px]"
+            fetchPriority="high"
+            decoding="async"
+          />
+          <img
+            src={CARD.back}
+            alt=""
+            width={1024}
+            height={1440}
+            className="hero-card-face hero-card-face-back absolute inset-0 size-full rounded-[6px]"
+            decoding="async"
+          />
+        </span>
+      </button>
+      {hidden && <figcaption className="sr-only">{CARD_ALT}</figcaption>}
+    </figure>
+  );
+};
 
 // Outline of the badge at its resting place, shown only if the three.js chunk
 // is slow (it waits 400ms before appearing). The numbers mirror Lanyard's
