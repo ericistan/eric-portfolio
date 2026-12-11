@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import {
   BranchIcon,
   CompassIcon,
@@ -36,11 +37,97 @@ export const HowIWorkSectionDefaults = {
   ],
 };
 
+// Touch has no hover, so the card nearest the viewport middle plays its
+// sequence instead, marked data-active. Only one card is active at a time.
+const TOUCH_QUERY = "(hover: none) and (prefers-reduced-motion: no-preference)";
+
+const useActiveStepOnTouch = (listRef) => {
+  useEffect(() => {
+    const list = listRef.current;
+    const query = window.matchMedia(TOUCH_QUERY);
+    if (!list) return undefined;
+
+    let observer;
+    // Only the card this hook marked, so a mouse-set attribute is left alone.
+    let active = null;
+    const setActive = (el) => {
+      if (el === active) return;
+      active?.removeAttribute("data-active");
+      active = el;
+      active?.setAttribute("data-active", "true");
+    };
+
+    const start = () => {
+      const inBand = new Set();
+      // Of the cards in the centre band, the one whose centre is closest to
+      // the middle wins. Ties go to the earlier card.
+      const update = () => {
+        const middle = window.innerHeight / 2;
+        let best = null;
+        let bestDistance = Infinity;
+        for (const el of list.children) {
+          if (!inBand.has(el)) continue;
+          const rect = el.getBoundingClientRect();
+          const distance = Math.abs(rect.top + rect.height / 2 - middle);
+          if (distance < bestDistance) {
+            best = el;
+            bestDistance = distance;
+          }
+        }
+        setActive(best);
+      };
+
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) inBand.add(entry.target);
+            else inBand.delete(entry.target);
+          }
+          update();
+        },
+        { rootMargin: "-45% 0px -45% 0px", threshold: 0 },
+      );
+      for (const el of list.children) observer.observe(el);
+    };
+
+    const sync = () => {
+      observer?.disconnect();
+      observer = undefined;
+      setActive(null);
+      if (query.matches) start();
+    };
+
+    sync();
+    query.addEventListener("change", sync);
+    return () => {
+      query.removeEventListener("change", sync);
+      observer?.disconnect();
+      setActive(null);
+    };
+  }, [listRef]);
+};
+
+// Mouse and pen hover mark the card the same way. Touch pointers are ignored
+// here, the observer above handles them.
+const hoverProps = {
+  onPointerEnter: (e) => {
+    if (e.pointerType !== "touch")
+      e.currentTarget.setAttribute("data-active", "true");
+  },
+  onPointerLeave: (e) => {
+    if (e.pointerType !== "touch")
+      e.currentTarget.removeAttribute("data-active");
+  },
+};
+
 const HowIWorkSection = (props) => {
   const { heading, subheading, steps } = {
     ...HowIWorkSectionDefaults,
     ...props,
   };
+
+  const listRef = useRef(null);
+  useActiveStepOnTouch(listRef);
 
   return (
     <section className="px-[5%] py-20 md:py-28 lg:py-32">
@@ -48,11 +135,12 @@ const HowIWorkSection = (props) => {
         <h2 className="mb-10 max-w-[820px] text-4xl font-normal leading-[1.08] tracking-[-0.035em] md:mb-12 md:text-[48px] md:leading-[52px]">
           {heading} <span className="heading-muted">{subheading}</span>
         </h2>
-        <ol className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <ol ref={listRef} className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {steps.map((step) => (
             <li
               key={step.title}
-              className="how-step border border-rule p-6 transition-colors duration-200 hover:border-mint"
+              {...hoverProps}
+              className="how-step border border-rule p-6 transition-colors duration-200 data-[active]:border-mint"
             >
               <step.Icon />
               <h3 className="mb-4 mt-5 text-[22px] font-normal leading-[1.2] tracking-[-0.01em]">

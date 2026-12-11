@@ -50,7 +50,7 @@ const TechStack = (props) => {
           {groups.map((group) => (
             <div key={group.label}>
               <p className="label-mono mb-3 text-accent">{group.label}</p>
-              <div className="bg-dots h-[300px] overflow-hidden rounded-[4px] border border-rule md:h-[400px]">
+              <div className="bg-dots h-[400px] overflow-hidden rounded-[4px] border border-rule">
                 <FallingText
                   items={group.items}
                   trigger="click"

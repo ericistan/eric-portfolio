@@ -54,23 +54,34 @@ const useAlignToBaseline = (markerRef, overlayRef, active) => {
 // After the intro, "Design" is shown the way a design tool would: one letter
 // (the D at rest, the one under the cursor on hover) is its dashed outline, framed and
 // labelled with its size (React Bits TechText). The font guide lines are off:
-// they run across the neighbouring words and their labels get clipped. Desktop only,
-// motion allowed, and `?tech=off` turns it off to compare.
-const TECH_QUERY = "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
+// they run across the neighbouring words and their labels get clipped. Motion
+// allowed only, and `?tech=off` turns it off to compare. With a fine hovering
+// pointer it follows the cursor ("hover"); on touch it follows taps ("tap").
+const MOTION_QUERY = "(prefers-reduced-motion: no-preference)";
+const HOVER_QUERY = "(hover: hover) and (pointer: fine)";
 
+// false | "hover" | "tap"
 const useTechHover = (enabled) => {
-  const [on, setOn] = useState(false);
+  const [mode, setMode] = useState(false);
   useLayoutEffect(() => {
     if (!enabled) return undefined;
     if (new URLSearchParams(window.location.search).get("tech") === "off") return undefined;
-    const mq = window.matchMedia(TECH_QUERY);
-    const update = () => setOn(mq.matches);
+    const motion = window.matchMedia(MOTION_QUERY);
+    const hover = window.matchMedia(HOVER_QUERY);
+    const update = () => setMode(!motion.matches ? false : hover.matches ? "hover" : "tap");
     update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
+    motion.addEventListener("change", update);
+    hover.addEventListener("change", update);
+    return () => {
+      motion.removeEventListener("change", update);
+      hover.removeEventListener("change", update);
+    };
   }, [enabled]);
-  return on;
+  return mode;
 };
+
+// Extra px of box (width, height) for the frame label above a letter.
+const LABEL_ROOM = { x: 80, y: 48 };
 
 // TechText draws its own wordmark on a canvas and places it inside its box:
 // ink starts 5% in from the left, and the ink is centred vertically. This
@@ -93,9 +104,10 @@ const useTechBox = (wrapperRef, markerRef, word, active) => {
       const inkWidth = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
       const inkHeight = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
       // Headroom: TechText shrinks the word if it fills more than 90% of the
-      // width or 66% of the height. Extra height also fits the frame labels.
-      const width = Math.ceil(inkWidth / 0.86);
-      const height = Math.ceil(inkHeight / 0.56);
+      // width or 66% of the height. The frame labels (10px mono, about 70px
+      // wide, above the frame) need fixed room too, or they clip on phones.
+      const width = Math.ceil(inkWidth / 0.86) + LABEL_ROOM.x;
+      const height = Math.max(Math.ceil(inkHeight / 0.56), Math.ceil(inkHeight) + LABEL_ROOM.y);
       const baseline = markerRef.current.offsetTop;
       setBox({
         size,
@@ -120,60 +132,86 @@ const useTechBox = (wrapperRef, markerRef, word, active) => {
 
 // Where TechText's frame rests when nobody is hovering: the first letter.
 // TechText has no option for that, so a synthetic pointermove parks its
-// pointer on the letter's centre (measured from the real text) on mount and
-// again whenever the real cursor leaves.
+// pointer on a letter's centre (measured from the real text) on mount and
+// again whenever the real cursor leaves. Given a clientX, it picks the letter
+// nearest to it instead, which is how a tap moves the frame on touch.
 const usePark = (overlayRef, letterRef, active) =>
-  useCallback(() => {
-    const target = overlayRef.current?.querySelector('[role="img"]');
-    const letter = letterRef.current?.firstChild;
-    if (!active || !target || !letter) return;
-    const range = document.createRange();
-    range.setStart(letter, 0);
-    range.setEnd(letter, 1);
-    const r = range.getBoundingClientRect();
-    target.dispatchEvent(
-      new PointerEvent("pointermove", { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }),
-    );
-  }, [overlayRef, letterRef, active]);
+  useCallback(
+    (clientX) => {
+      const target = overlayRef.current?.querySelector('[role="img"]');
+      const text = letterRef.current?.firstChild;
+      if (!active || !target || !text) return;
+      const range = document.createRange();
+      let best = null;
+      for (let i = 0; i < text.length; i++) {
+        range.setStart(text, i);
+        range.setEnd(text, i + 1);
+        const r = range.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        if (!best || (clientX !== undefined && Math.abs(x - clientX) < Math.abs(best.x - clientX))) {
+          best = { x, y: r.top + r.height / 2 };
+        }
+        if (clientX === undefined) break;
+      }
+      target.dispatchEvent(new PointerEvent("pointermove", { clientX: best.x, clientY: best.y }));
+    },
+    [overlayRef, letterRef, active],
+  );
 
-const TechWord = ({ word, box, stage, onLeave, overlayRef }) => (
-  <span
-    ref={overlayRef}
-    aria-hidden="true"
-    className={`absolute ${stage === "hidden" ? "pointer-events-none opacity-0" : "opacity-100"}`}
-    style={{
-      left: box.left,
-      top: box.top,
-      width: box.width,
-      height: box.height,
-      // Chrome applies the h1's CSS letter-spacing to canvas text as well,
-      // which doubles TechText's own tracking and crushes its 10px labels.
-      letterSpacing: "normal",
-      transition: stage === "covering" ? FADE : undefined,
-    }}
-    // After TechText's own pointerleave has run.
-    onPointerLeave={() => setTimeout(onLeave, 0)}
-  >
-    <TechText
-      text={word}
-      fontWeight={box.weight}
-      fontSize={box.size}
-      letterSpacing={box.spacing}
-      align="left"
-      color={INK}
-      accentColor={MINT}
-      reveal="letter"
-      lineStyle="dashed"
-      selection
-      labels
-      guides={false}
-      specks={0}
-      draggable={false}
-      clickKick={false}
-      sweep={false}
-    />
-  </span>
-);
+const TechWord = ({ word, box, stage, mode, park, overlayRef }) => {
+  // Touch fires pointerleave after every tap, which TechText treats as the
+  // pointer going away. The frame stays on the last tapped letter instead.
+  const tapX = useRef(undefined);
+  const touch = mode === "tap";
+  return (
+    <span
+      ref={overlayRef}
+      aria-hidden="true"
+      className={`absolute ${stage === "hidden" ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      style={{
+        left: box.left,
+        top: box.top,
+        width: box.width,
+        height: box.height,
+        // Chrome applies the h1's CSS letter-spacing to canvas text as well,
+        // which doubles TechText's own tracking and crushes its 10px labels.
+        letterSpacing: "normal",
+        transition: stage === "covering" ? FADE : undefined,
+      }}
+      // pointerup, not down: a vertical scroll that starts here is cancelled
+      // and should not move the frame.
+      onPointerUp={
+        touch
+          ? (e) => {
+              tapX.current = e.clientX;
+              park(e.clientX);
+            }
+          : undefined
+      }
+      // After TechText's own pointerleave has run.
+      onPointerLeave={() => setTimeout(() => park(touch ? tapX.current : undefined), 0)}
+    >
+      <TechText
+        text={word}
+        fontWeight={box.weight}
+        fontSize={box.size}
+        letterSpacing={box.spacing}
+        align="left"
+        color={INK}
+        accentColor={MINT}
+        reveal="letter"
+        lineStyle="dashed"
+        selection
+        labels
+        guides={false}
+        specks={0}
+        draggable={false}
+        clickKick={false}
+        sweep={false}
+      />
+    </span>
+  );
+};
 
 const DrawnWord = ({ word, playing, fading, interactive }) => {
   const wrapperRef = useRef(null);
@@ -254,7 +292,8 @@ const DrawnWord = ({ word, playing, fading, interactive }) => {
           word={word}
           box={techBox}
           stage={techStage}
-          onLeave={park}
+          mode={tech}
+          park={park}
           overlayRef={techRef}
         />
       )}
@@ -288,13 +327,15 @@ const DrawnWord = ({ word, playing, fading, interactive }) => {
 };
 
 // After the intro, hovering "pull request." decrypts it into an alternate
-// line (React Bits DecryptedText), and leaving decrypts it back. The real
+// line (React Bits DecryptedText), and leaving decrypts it back. On touch,
+// each tap toggles between the two. The real
 // words stay in place, transparent, so the line keeps its width and screen
 // readers always get the original. Same gate as the Tech Text on "Design".
 const SCRAMBLE = "abcdefghijklmnopqrstuvwxyz";
 
 const TypedWords = ({ words, alt, playing, fading, interactive }) => {
-  const decrypt = useTechHover(interactive && !playing) && Boolean(alt);
+  const mode = useTechHover(interactive && !playing);
+  const decrypt = Boolean(mode && alt);
   const [showAlt, setShowAlt] = useState(false);
   // Each hover in or out remounts the decrypt, which starts scrambled.
   const [turn, setTurn] = useState(0);
@@ -308,8 +349,10 @@ const TypedWords = ({ words, alt, playing, fading, interactive }) => {
   return (
     <span
       className="relative inline-block whitespace-nowrap"
-      onPointerEnter={decrypt ? () => flip(true) : undefined}
-      onPointerLeave={decrypt ? () => flip(false) : undefined}
+      onPointerEnter={decrypt && mode === "hover" ? () => flip(true) : undefined}
+      onPointerLeave={decrypt && mode === "hover" ? () => flip(false) : undefined}
+      onClick={decrypt && mode === "tap" ? () => flip(!showAlt) : undefined}
+      style={decrypt && mode === "tap" ? { WebkitTapHighlightColor: "transparent" } : undefined}
     >
       <span className={realClass}>{words}</span>
       {decrypting && (

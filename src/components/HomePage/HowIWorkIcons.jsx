@@ -1,8 +1,9 @@
 import { useId } from "react";
 
 // Animated icons for the How I work steps. Each icon is drawn in its rest
-// frame; the hover sequence lives in index.css under `.step-icon` and only
-// runs on hover-capable devices with motion allowed. See the
+// frame; the sequence lives in index.css under `.step-icon`. It plays while
+// HowIWorkSection has the card marked data-active (mouse hover, or the card
+// nearest the middle on touch), and only with motion allowed. See the
 // "How I work · Rive icons" board in the Paper file for the frame breakdown.
 
 const MUTED = "var(--color-accent)";
