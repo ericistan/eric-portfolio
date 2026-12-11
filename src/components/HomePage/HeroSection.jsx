@@ -72,7 +72,8 @@ const Hero = ({ tagline, heading, description, buttons, mode, liveOn, topSlot, s
       {topSlot}
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-x-20">
         <div className="pointer-events-auto">
-          <p className="label-mono mb-10 text-accent md:mb-8">{tagline}</p>
+          {/* On phones the badge above already says this. */}
+          <p className="label-mono mb-8 hidden text-accent lg:block">{tagline}</p>
           <HeroHeadline
             draw={heading.draw}
             middle={heading.middle}
@@ -81,7 +82,7 @@ const Hero = ({ tagline, heading, description, buttons, mode, liveOn, topSlot, s
             play={play}
             onDone={onDone}
             interactive={settled}
-            className="mb-8 text-[clamp(3rem,8vw,6.5rem)] font-normal leading-[0.95] tracking-[-0.04em] text-balance md:mb-10"
+            className="mb-8 mt-8 lg:mt-0 text-[clamp(3rem,8vw,6.5rem)] font-normal leading-[0.95] tracking-[-0.04em] text-balance md:mb-10"
           />
           <div ref={blockRef} data-hero-hide>
             <p className="max-w-xl text-xl leading-relaxed text-pretty">{description}</p>
