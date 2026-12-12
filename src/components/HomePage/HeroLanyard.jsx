@@ -1,4 +1,11 @@
-import { Component, lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from "react";
 import { LIVE_QUERY, MOTION_QUERY } from "../../lib/lanyardQuery";
 
 const Lanyard = lazy(() => import("../Lanyard.jsx"));
@@ -16,7 +23,8 @@ const CARD_MOBILE = {
   front: "/lanyard/card-front-mobile.webp",
   back: "/lanyard/card-back-mobile.webp",
 };
-const NOT_SIDE_MEDIA = "not all and (min-width: 1024px) and (hover: hover) and (pointer: fine)";
+const NOT_SIDE_MEDIA =
+  "not all and (min-width: 1024px) and (hover: hover) and (pointer: fine)";
 
 // The live badge runs wherever motion is welcome and WebGL exists: on the
 // right of the hero with a mouse ("side"), or at the top of it on touch and
@@ -48,11 +56,15 @@ export const useLiveLanyard = () => {
     // React owns the flat card from here; drop the pre-paint classes.
     document.documentElement.classList.remove("lanyard-live", "lanyard-top");
     if (!hasWebGL()) return undefined;
-    const queries = [window.matchMedia(LIVE_QUERY), window.matchMedia(MOTION_QUERY)];
+    const queries = [
+      window.matchMedia(LIVE_QUERY),
+      window.matchMedia(MOTION_QUERY),
+    ];
     const update = () => setMode(liveMode());
     update();
     queries.forEach((mq) => mq.addEventListener("change", update));
-    return () => queries.forEach((mq) => mq.removeEventListener("change", update));
+    return () =>
+      queries.forEach((mq) => mq.removeEventListener("change", update));
   }, []);
   return mode;
 };
@@ -91,7 +103,10 @@ export const HeroCard = ({ hidden, collapsed }) => {
   const [flipped, setFlipped] = useState(false);
 
   return (
-    <figure data-hero-card className={`w-full max-w-[280px] ${collapsed ? "hidden" : ""}`}>
+    <figure
+      data-hero-card
+      className={`w-full max-w-[280px] ${collapsed ? "hidden" : ""}`}
+    >
       <button
         type="button"
         data-flat-card
@@ -136,7 +151,17 @@ export const HeroCard = ({ hidden, collapsed }) => {
 // framing: size is the card's share of the box height, the strap runs from
 // the top edge to `top`, and `x` is the strap's horizontal position.
 const PLACEMENTS = {
-  side: { anchor: "right", size: 0.7, strapLength: 0.34, x: 73, top: 23.9, faces: CARD, motion: {} },
+  // Desktop starts ~52deg off rest (the default is 90) and settles faster
+  // than the stock physics, then hangs still with no idle sway.
+  side: {
+    anchor: "right",
+    size: 0.7,
+    strapLength: 0.34,
+    x: 73,
+    top: 23.9,
+    faces: CARD,
+    motion: { intro: 0.9, damping: 0.65, breeze: 0.15 },
+  },
   // On phones the badge fills more of the screen, so it starts only ~17deg
   // off rest, settles faster and sways less.
   top: {
@@ -158,7 +183,10 @@ const BadgeSkeleton = ({ hidden, x, top, size }) => (
     className={`absolute inset-0 transition-opacity duration-200 ease-out ${hidden ? "opacity-0" : ""}`}
   >
     <div className="badge-skeleton absolute inset-0">
-      <span className="absolute top-0 w-px bg-rule" style={{ left: `${x}%`, height: `${top}%` }} />
+      <span
+        className="absolute top-0 w-px bg-rule"
+        style={{ left: `${x}%`, height: `${top}%` }}
+      />
       <span
         className="absolute -translate-x-1/2 rounded-[4.1%/2.9%] border border-rule bg-pill/60 aspect-[1.6/2.25]"
         style={{ left: `${x}%`, top: `${top}%`, height: `${size * 100}%` }}
@@ -170,8 +198,14 @@ const BadgeSkeleton = ({ hidden, x, top, size }) => (
 // Fills its positioned parent (the whole hero box on "side", the slot above
 // the headline on "top"), so the card can swing without being cropped and the
 // strap hangs from the top edge.
-export const LiveLanyard = ({ placement = "side", visible, onReady, onFail }) => {
-  const { anchor, size, strapLength, x, top, faces, motion } = PLACEMENTS[placement];
+export const LiveLanyard = ({
+  placement = "side",
+  visible,
+  onReady,
+  onFail,
+}) => {
+  const { anchor, size, strapLength, x, top, faces, motion } =
+    PLACEMENTS[placement];
   return (
     <div aria-hidden="true" className="absolute inset-0">
       <BadgeSkeleton hidden={visible} x={x} top={top} size={size} />
