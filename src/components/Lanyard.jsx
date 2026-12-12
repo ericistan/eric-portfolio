@@ -880,6 +880,7 @@ const Lanyard = ({
     let raf = 0;
     let last = performance.now();
     let time = 0;
+    let carry = 0;
     let visible = true;
     let alive = true;
     let placed = false;
@@ -1139,9 +1140,17 @@ const Lanyard = ({
       if (!alive) return;
       const dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000));
       last = now;
-      time += dt;
+      // Step in whole MAX_STEP slices and carry the remainder. The strap's
+      // rest stretch depends on the substep size, so feeding raw frame times
+      // (which wobble by a millisecond or two) kept the card bobbing and the
+      // loop from ever going idle.
+      carry += dt;
+      const slices = Math.floor(carry / MAX_STEP + 1e-6);
+      const stepped = slices * MAX_STEP;
+      carry -= stepped;
+      time += stepped;
       const current = physics();
-      stepSimulation(sim, dt, current, time);
+      if (slices) stepSimulation(sim, stepped, current, time);
       const body = sim.body;
       if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
         sim.grab = null;
@@ -1155,6 +1164,7 @@ const Lanyard = ({
     const start = () => {
       if (raf || !visible || !alive) return;
       sim.calm = 0;
+      carry = 0;
       last = performance.now();
       raf = requestAnimationFrame(tick);
     };
