@@ -39,19 +39,22 @@ export const HowIWorkSectionDefaults = {
 
 // Touch has no hover, so the card nearest the viewport middle plays its
 // sequence instead, marked data-active. A tap plays the tapped card, and a
-// second tap replays it. Only one card is active at a time. Pointer: coarse
-// catches Android phones, Samsung ones especially, that report hover support.
-// A comma list rather than `or`, which older Samsung Internet can't parse.
-const TOUCH_QUERY =
-  "(hover: none) and (prefers-reduced-motion: no-preference), (pointer: coarse) and (prefers-reduced-motion: no-preference)";
+// second tap replays it. Only one card is active at a time.
+//
+// The media queries are only a first guess at the input: Samsung Internet
+// reports hover on phones. The input actually used settles it, so a touch
+// switches to touch mode and a mouse move switches back.
+const TOUCH_QUERY = "(hover: none), (pointer: coarse)";
+const MOTION_QUERY = "(prefers-reduced-motion: no-preference)";
 
 const useActiveStepOnTouch = (listRef) => {
   const tapRef = useRef(() => {});
 
   useEffect(() => {
     const list = listRef.current;
-    const query = window.matchMedia(TOUCH_QUERY);
     if (!list) return undefined;
+    const motion = window.matchMedia(MOTION_QUERY);
+    let touch = window.matchMedia(TOUCH_QUERY).matches;
 
     let observer;
     // Only the card this hook marked, so a mouse-set attribute is left alone.
@@ -64,7 +67,7 @@ const useActiveStepOnTouch = (listRef) => {
     };
 
     tapRef.current = (el) => {
-      if (!query.matches) return;
+      if (!touch || !motion.matches) return;
       if (el === active) {
         // Drop the attribute and force a style pass so the sequence restarts.
         setActive(null);
@@ -93,13 +96,17 @@ const useActiveStepOnTouch = (listRef) => {
         setActive(best);
       };
 
+      // The first callback reports every card. If the touch that started touch
+      // mode was a tap on a card, that card keeps it.
+      let first = true;
       observer = new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {
             if (entry.isIntersecting) inBand.add(entry.target);
             else inBand.delete(entry.target);
           }
-          update();
+          if (!(first && active)) update();
+          first = false;
         },
         { rootMargin: "-45% 0px -45% 0px", threshold: 0 },
       );
@@ -110,13 +117,28 @@ const useActiveStepOnTouch = (listRef) => {
       observer?.disconnect();
       observer = undefined;
       setActive(null);
-      if (query.matches) start();
+      if (touch && motion.matches) start();
+    };
+
+    const onPointer = (e) => {
+      const isTouch = e.pointerType === "touch";
+      if (e.pointerType === "pen" || isTouch === touch) return;
+      touch = isTouch;
+      sync();
     };
 
     sync();
-    query.addEventListener("change", sync);
+    motion.addEventListener("change", sync);
+    // Capture, so it runs before the card's own tap handler.
+    window.addEventListener("pointerdown", onPointer, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("pointermove", onPointer, { passive: true });
     return () => {
-      query.removeEventListener("change", sync);
+      motion.removeEventListener("change", sync);
+      window.removeEventListener("pointerdown", onPointer, { capture: true });
+      window.removeEventListener("pointermove", onPointer);
       observer?.disconnect();
       setActive(null);
       tapRef.current = () => {};
