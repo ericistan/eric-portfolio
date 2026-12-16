@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { isTouch, onTouchChange } from "../../lib/pointerMode";
 import {
   BranchIcon,
   CompassIcon,
@@ -39,12 +40,8 @@ export const HowIWorkSectionDefaults = {
 
 // Touch has no hover, so the card nearest the viewport middle plays its
 // sequence instead, marked data-active. A tap plays the tapped card, and a
-// second tap replays it. Only one card is active at a time.
-//
-// The media queries are only a first guess at the input: Samsung Internet
-// reports hover on phones. The input actually used settles it, so a touch
-// switches to touch mode and a mouse move switches back.
-const TOUCH_QUERY = "(hover: none), (pointer: coarse)";
+// second tap replays it. Only one card is active at a time. Touch is detected
+// from the input used (lib/pointerMode), since Samsung Internet claims hover.
 const MOTION_QUERY = "(prefers-reduced-motion: no-preference)";
 
 const useActiveStepOnTouch = (listRef) => {
@@ -54,7 +51,7 @@ const useActiveStepOnTouch = (listRef) => {
     const list = listRef.current;
     if (!list) return undefined;
     const motion = window.matchMedia(MOTION_QUERY);
-    let touch = window.matchMedia(TOUCH_QUERY).matches;
+    let touch = isTouch();
 
     let observer;
     // Only the card this hook marked, so a mouse-set attribute is left alone.
@@ -120,25 +117,15 @@ const useActiveStepOnTouch = (listRef) => {
       if (touch && motion.matches) start();
     };
 
-    const onPointer = (e) => {
-      const isTouch = e.pointerType === "touch";
-      if (e.pointerType === "pen" || isTouch === touch) return;
-      touch = isTouch;
-      sync();
-    };
-
     sync();
     motion.addEventListener("change", sync);
-    // Capture, so it runs before the card's own tap handler.
-    window.addEventListener("pointerdown", onPointer, {
-      capture: true,
-      passive: true,
+    const unsubscribe = onTouchChange((next) => {
+      touch = next;
+      sync();
     });
-    window.addEventListener("pointermove", onPointer, { passive: true });
     return () => {
       motion.removeEventListener("change", sync);
-      window.removeEventListener("pointerdown", onPointer, { capture: true });
-      window.removeEventListener("pointermove", onPointer);
+      unsubscribe();
       observer?.disconnect();
       setActive(null);
       tapRef.current = () => {};

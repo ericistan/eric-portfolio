@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { isTouch, onTouchChange } from "../../lib/pointerMode";
 import StrokeText from "../StrokeText.jsx";
 import TextType from "../TextType.jsx";
 import TechText from "../TechText.jsx";
@@ -55,10 +56,11 @@ const useAlignToBaseline = (markerRef, overlayRef, active) => {
 // (the D at rest, the one under the cursor on hover) is its dashed outline, framed and
 // labelled with its size (React Bits TechText). The font guide lines are off:
 // they run across the neighbouring words and their labels get clipped. Motion
-// allowed only, and `?tech=off` turns it off to compare. With a fine hovering
-// pointer it follows the cursor ("hover"); on touch it follows taps ("tap").
+// allowed only, and `?tech=off` turns it off to compare. With a mouse it
+// follows the cursor ("hover"); on touch it follows taps ("tap"). Touch is
+// detected from the input used (lib/pointerMode), since Samsung Internet
+// claims hover on phones.
 const MOTION_QUERY = "(prefers-reduced-motion: no-preference)";
-const HOVER_QUERY = "(hover: hover) and (pointer: fine)";
 
 // false | "hover" | "tap"
 const useTechHover = (enabled) => {
@@ -67,14 +69,13 @@ const useTechHover = (enabled) => {
     if (!enabled) return undefined;
     if (new URLSearchParams(window.location.search).get("tech") === "off") return undefined;
     const motion = window.matchMedia(MOTION_QUERY);
-    const hover = window.matchMedia(HOVER_QUERY);
-    const update = () => setMode(!motion.matches ? false : hover.matches ? "hover" : "tap");
+    const update = () => setMode(!motion.matches ? false : isTouch() ? "tap" : "hover");
     update();
     motion.addEventListener("change", update);
-    hover.addEventListener("change", update);
+    const unsubscribe = onTouchChange(update);
     return () => {
       motion.removeEventListener("change", update);
-      hover.removeEventListener("change", update);
+      unsubscribe();
     };
   }, [enabled]);
   return mode;
@@ -134,31 +135,38 @@ const useTechBox = (wrapperRef, markerRef, word, active) => {
 // TechText has no option for that, so a synthetic pointermove parks its
 // pointer on a letter's centre (measured from the real text) on mount and
 // again whenever the real cursor leaves. Given a clientX, it picks the letter
-// nearest to it instead, which is how a tap moves the frame on touch.
+// nearest to it instead, which is how a tap moves the frame on touch. Given
+// { letter: i }, it picks that letter, which is how the touch demo steps.
+// Returns the index of the letter it parked on.
 const usePark = (overlayRef, letterRef, active) =>
   useCallback(
-    (clientX) => {
+    (pick) => {
       const target = overlayRef.current?.querySelector('[role="img"]');
       const text = letterRef.current?.firstChild;
-      if (!active || !target || !text) return;
+      if (!active || !target || !text) return undefined;
       const range = document.createRange();
-      let best = null;
-      for (let i = 0; i < text.length; i++) {
+      const centre = (i) => {
         range.setStart(text, i);
         range.setEnd(text, i + 1);
         const r = range.getBoundingClientRect();
-        const x = r.left + r.width / 2;
-        if (!best || (clientX !== undefined && Math.abs(x - clientX) < Math.abs(best.x - clientX))) {
-          best = { x, y: r.top + r.height / 2 };
+        return { index: i, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      };
+      let best = centre(0);
+      if (typeof pick === "object") {
+        best = centre(pick.letter % text.length);
+      } else if (pick !== undefined) {
+        for (let i = 1; i < text.length; i++) {
+          const c = centre(i);
+          if (Math.abs(c.x - pick) < Math.abs(best.x - pick)) best = c;
         }
-        if (clientX === undefined) break;
       }
       target.dispatchEvent(new PointerEvent("pointermove", { clientX: best.x, clientY: best.y }));
+      return best.index;
     },
     [overlayRef, letterRef, active],
   );
 
-const TechWord = ({ word, box, stage, mode, park, overlayRef }) => {
+const TechWord = ({ word, box, stage, mode, park, overlayRef, onTap }) => {
   // Touch fires pointerleave after every tap, which TechText treats as the
   // pointer going away. The frame stays on the last tapped letter instead.
   const tapX = useRef(undefined);
@@ -184,7 +192,7 @@ const TechWord = ({ word, box, stage, mode, park, overlayRef }) => {
         touch
           ? (e) => {
               tapX.current = e.clientX;
-              park(e.clientX);
+              onTap(park(e.clientX));
             }
           : undefined
       }
@@ -213,7 +221,7 @@ const TechWord = ({ word, box, stage, mode, park, overlayRef }) => {
   );
 };
 
-const DrawnWord = ({ word, playing, fading, interactive }) => {
+const DrawnWord = ({ word, playing, fading, interactive, demoStep, onUserTap }) => {
   const wrapperRef = useRef(null);
   const markerRef = useRef(null);
   const overlayRef = useRef(null);
@@ -243,6 +251,7 @@ const DrawnWord = ({ word, playing, fading, interactive }) => {
   const letterRef = useRef(null);
   const live = tech && Boolean(techBox);
   const park = usePark(techRef, letterRef, live);
+
   // The canvas then replaces the real text (kept in place, transparent, for
   // layout and screen readers). Canvas and DOM glyphs differ by sub-pixels,
   // so they never swap instantly. After the intro, the canvas sits under the
@@ -274,6 +283,18 @@ const DrawnWord = ({ word, playing, fading, interactive }) => {
       clearTimeout(swap);
     };
   }, [live, playing, fading, park]);
+
+  // Touch demo: each step moves the frame to the next letter, carrying on
+  // from wherever a tap last left it.
+  const letter = useRef(0);
+  useEffect(() => {
+    if (!demoStep || techStage !== "swapped") return;
+    const parked = park({ letter: letter.current + 1 });
+    if (parked !== undefined) letter.current = parked;
+    // Only a new step moves it, not a stage or park change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demoStep]);
+
   const realClass =
     playing && (!fading || techStage === "swapped")
       ? "invisible"
@@ -295,6 +316,10 @@ const DrawnWord = ({ word, playing, fading, interactive }) => {
           mode={tech}
           park={park}
           overlayRef={techRef}
+          onTap={(index) => {
+            if (index !== undefined) letter.current = index;
+            onUserTap();
+          }}
         />
       )}
       {playing && font && (
@@ -333,7 +358,7 @@ const DrawnWord = ({ word, playing, fading, interactive }) => {
 // readers always get the original. Same gate as the Tech Text on "Design".
 const SCRAMBLE = "abcdefghijklmnopqrstuvwxyz";
 
-const TypedWords = ({ words, alt, playing, fading, interactive }) => {
+const TypedWords = ({ words, alt, playing, fading, interactive, demoStep, onUserTap }) => {
   const mode = useTechHover(interactive && !playing);
   const decrypt = Boolean(mode && alt);
   const [showAlt, setShowAlt] = useState(false);
@@ -343,6 +368,14 @@ const TypedWords = ({ words, alt, playing, fading, interactive }) => {
     setShowAlt(next);
     setTurn((t) => t + 1);
   };
+  // Touch demo: each step toggles the line.
+  useEffect(() => {
+    if (!demoStep || !decrypt) return;
+    setShowAlt((shown) => !shown);
+    setTurn((t) => t + 1);
+    // Only a new step toggles it, not decrypt switching on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demoStep]);
   const decrypting = decrypt && turn > 0;
   const realClass = playing && !fading ? "invisible" : decrypting ? "text-transparent" : undefined;
 
@@ -351,7 +384,14 @@ const TypedWords = ({ words, alt, playing, fading, interactive }) => {
       className="relative inline-block whitespace-nowrap"
       onPointerEnter={decrypt && mode === "hover" ? () => flip(true) : undefined}
       onPointerLeave={decrypt && mode === "hover" ? () => flip(false) : undefined}
-      onClick={decrypt && mode === "tap" ? () => flip(!showAlt) : undefined}
+      onClick={
+        decrypt && mode === "tap"
+          ? () => {
+              flip(!showAlt);
+              onUserTap();
+            }
+          : undefined
+      }
       style={decrypt && mode === "tap" ? { WebkitTapHighlightColor: "transparent" } : undefined}
     >
       <span className={realClass}>{words}</span>
@@ -411,8 +451,48 @@ const FadedWord = ({ word, playing }) => {
   );
 };
 
+// On touch nobody knows the words can be tapped, so after the intro the
+// headline demonstrates itself: every DEMO.step ms one word changes, taking
+// turns, so only one thing moves at a time. Odd steps move the frame on
+// "Design" to the next letter, even steps toggle "pull request." and
+// "working code.". A tap pauses it for DEMO.pause ms so it doesn't fight the
+// person, and it stops while the headline is off screen or the tab hidden.
+const DEMO = { step: 2500, pause: 8000 };
+
+const useTouchDemo = (headlineRef, enabled) => {
+  const [count, setCount] = useState(0);
+  const pausedUntil = useRef(0);
+  useEffect(() => {
+    const el = headlineRef.current;
+    if (!enabled || !el) return undefined;
+    let visible = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+    });
+    observer.observe(el);
+    const timer = setInterval(() => {
+      if (!visible || document.hidden || Date.now() < pausedUntil.current) return;
+      setCount((c) => c + 1);
+    }, DEMO.step);
+    return () => {
+      observer.disconnect();
+      clearInterval(timer);
+    };
+  }, [headlineRef, enabled]);
+  const pause = useCallback(() => {
+    pausedUntil.current = Date.now() + DEMO.pause;
+  }, []);
+  return { count, pause };
+};
+
 const HeroHeadline = ({ draw, middle, typed, alt, play, onDone, interactive = false, className = "" }) => {
   const [stage, setStage] = useState("idle"); // idle | playing | fading
+  const headlineRef = useRef(null);
+  const touch = useTechHover(interactive) === "tap";
+  const demo = useTouchDemo(headlineRef, interactive && touch);
+  // Each word gets its own step counter, so it only reacts on its turn.
+  const drawStep = Math.ceil(demo.count / 2);
+  const typedStep = Math.floor(demo.count / 2);
 
   useLayoutEffect(() => {
     if (!play) return undefined;
@@ -432,8 +512,15 @@ const HeroHeadline = ({ draw, middle, typed, alt, play, onDone, interactive = fa
   const playing = stage !== "idle";
 
   return (
-    <h1 data-hero-hide className={className}>
-      <DrawnWord word={draw} playing={playing} fading={stage === "fading"} interactive={interactive} />{" "}
+    <h1 ref={headlineRef} data-hero-hide className={className}>
+      <DrawnWord
+        word={draw}
+        playing={playing}
+        fading={stage === "fading"}
+        interactive={interactive}
+        demoStep={drawStep}
+        onUserTap={demo.pause}
+      />{" "}
       <FadedWord word={middle} playing={playing} />{" "}
       <TypedWords
         words={typed}
@@ -441,6 +528,8 @@ const HeroHeadline = ({ draw, middle, typed, alt, play, onDone, interactive = fa
         playing={playing}
         fading={stage === "fading"}
         interactive={interactive}
+        demoStep={typedStep}
+        onUserTap={demo.pause}
       />
     </h1>
   );
