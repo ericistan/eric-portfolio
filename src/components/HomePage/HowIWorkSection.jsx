@@ -38,10 +38,16 @@ export const HowIWorkSectionDefaults = {
 };
 
 // Touch has no hover, so the card nearest the viewport middle plays its
-// sequence instead, marked data-active. Only one card is active at a time.
-const TOUCH_QUERY = "(hover: none) and (prefers-reduced-motion: no-preference)";
+// sequence instead, marked data-active. A tap plays the tapped card, and a
+// second tap replays it. Only one card is active at a time. Pointer: coarse
+// catches Android phones, Samsung ones especially, that report hover support.
+// A comma list rather than `or`, which older Samsung Internet can't parse.
+const TOUCH_QUERY =
+  "(hover: none) and (prefers-reduced-motion: no-preference), (pointer: coarse) and (prefers-reduced-motion: no-preference)";
 
 const useActiveStepOnTouch = (listRef) => {
+  const tapRef = useRef(() => {});
+
   useEffect(() => {
     const list = listRef.current;
     const query = window.matchMedia(TOUCH_QUERY);
@@ -55,6 +61,16 @@ const useActiveStepOnTouch = (listRef) => {
       active?.removeAttribute("data-active");
       active = el;
       active?.setAttribute("data-active", "true");
+    };
+
+    tapRef.current = (el) => {
+      if (!query.matches) return;
+      if (el === active) {
+        // Drop the attribute and force a style pass so the sequence restarts.
+        setActive(null);
+        void el.offsetWidth;
+      }
+      setActive(el);
     };
 
     const start = () => {
@@ -103,12 +119,15 @@ const useActiveStepOnTouch = (listRef) => {
       query.removeEventListener("change", sync);
       observer?.disconnect();
       setActive(null);
+      tapRef.current = () => {};
     };
   }, [listRef]);
+
+  return (e) => tapRef.current(e.currentTarget);
 };
 
 // Mouse and pen hover mark the card the same way. Touch pointers are ignored
-// here, the observer above handles them.
+// here, the observer and tap handler above handle them.
 const hoverProps = {
   onPointerEnter: (e) => {
     if (e.pointerType !== "touch")
@@ -127,7 +146,7 @@ const HowIWorkSection = (props) => {
   };
 
   const listRef = useRef(null);
-  useActiveStepOnTouch(listRef);
+  const onTap = useActiveStepOnTouch(listRef);
 
   return (
     <section className="px-[5%] py-20 md:py-28 lg:py-32">
@@ -140,6 +159,7 @@ const HowIWorkSection = (props) => {
             <li
               key={step.title}
               {...hoverProps}
+              onClick={onTap}
               className="how-step border border-rule p-6 transition-colors duration-200 data-[active]:border-mint"
             >
               <step.Icon />
