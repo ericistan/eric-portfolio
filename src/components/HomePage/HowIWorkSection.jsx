@@ -6,6 +6,7 @@ import {
   GridIcon,
   MagnifierIcon,
 } from "./HowIWorkIcons";
+import HowIWorkFeed from "./HowIWorkFeed";
 
 export const HowIWorkSectionDefaults = {
   heading: "How I work.",
@@ -160,9 +161,12 @@ const HowIWorkSection = (props) => {
   return (
     <section className="px-[5%] py-20 md:py-28 lg:py-32">
       <div className="page-container">
-        <h2 className="mb-10 max-w-[820px] text-4xl font-normal leading-[1.08] tracking-[-0.035em] md:mb-12 md:text-[48px] md:leading-[52px]">
-          {heading} <span className="heading-muted">{subheading}</span>
-        </h2>
+        <div className="relative mb-10 md:mb-12">
+          <HowIWorkFeed />
+          <h2 className="relative max-w-[820px] text-4xl font-normal leading-[1.08] tracking-[-0.035em] md:text-[48px] md:leading-[52px]">
+            {heading} <span className="heading-muted">{subheading}</span>
+          </h2>
+        </div>
         <ol ref={listRef} className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {steps.map((step) => (
             <li
