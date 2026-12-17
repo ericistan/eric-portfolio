@@ -1,0 +1,22 @@
+// Your own glove. The origin is the middle of the fist.
+const PlayerGlove = ({ side, x, y, rot, scale }) => (
+  <g
+    transform={`translate(${x} ${y}) rotate(${rot}) scale(${side === "right" ? -scale : scale} ${scale}) translate(-155 -130)`}
+    fill="none"
+    stroke="#1A0D10"
+    strokeWidth="10"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M154 270 Q150 520 110 1500" strokeWidth="120" />
+    <path d="M154 270 Q150 520 110 1500" stroke="var(--sp-ink)" strokeWidth="100" />
+    <path d="M106 318 L200 344 M104 366 L196 392 M98 414 L192 440 M92 462 L186 488" strokeWidth="6" opacity="0.35" />
+    <path d="M70 218 C22 160 28 58 98 32 C162 8 252 26 268 98 C280 152 262 192 240 218 Z" fill="var(--sp-blue)" />
+    <path d="M236 116 C288 88 322 146 290 188 C272 212 244 212 228 198" fill="var(--sp-blue)" />
+    <path d="M78 92 C118 64 190 62 232 88 M66 136 C84 124 100 120 118 120" strokeWidth="7" />
+    <path d="M92 60 C110 46 132 42 150 42" stroke="#FFFFFF" strokeWidth="9" opacity="0.7" />
+    <rect x="68" y="216" width="176" height="56" rx="16" fill="var(--sp-ink)" />
+  </g>
+);
+
+export default PlayerGlove;

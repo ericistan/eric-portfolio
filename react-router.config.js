@@ -9,5 +9,6 @@ export default {
     "/case-study/koinsight",
     "/case-study/startsearch",
     "/case-study/raincityboxing",
+    "/playground/sparring-partner",
   ],
 };
