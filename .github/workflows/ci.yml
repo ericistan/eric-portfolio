@@ -15,8 +15,8 @@ concurrency:
 jobs:
   check:
     # This exact name is the required status check in the main branch ruleset.
-    # There is no typecheck or unit test step yet (the project is plain JSX
-    # with no tests); add them here when they exist.
+    # There is no typecheck step yet (the project is plain JSX); add it here
+    # when it exists.
     name: Typecheck, lint, unit tests, build, audit
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -28,5 +28,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
       - run: npm audit --audit-level=high
