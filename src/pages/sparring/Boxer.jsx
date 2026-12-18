@@ -17,6 +17,8 @@ const HEADS = {
 };
 
 const GLOVE = 'M-25 20 C-38 4 -38 -38 -2 -40 C30 -41 38 -18 32 4 C31 11 28 16 25 20 Z';
+// The same glove pointed straight at you: all knuckles, with the cuff out of sight behind it.
+const FIST = 'M-31 -2 C-32 -28 -16 -38 3 -38 C26 -38 37 -23 35 -1 C34 19 21 29 3 29 C-17 29 -30 18 -31 -2 Z';
 
 // front = lead foot, turned slightly off straight. angle = back foot, turned out further. side = sitting.
 const BOOT = {
@@ -160,10 +162,13 @@ const Boxer = ({ character = 'amateur', pose: p, ring = 0, impact = null, chance
     return (
       <g key={k} transform={`translate(${g[0]} ${g[1]}) rotate(${g[2]}) scale(${flip ? -z : z} ${z})`}>
         {!inFront(k) && <rect x="-21" y="18" width="43" height="21" rx="6" fill="#F4F1EC" stroke={outline} strokeWidth={w} />}
-        <path d={GLOVE} fill={gloves} stroke={outline} strokeWidth={w} />
-        <path d="M-27 12 C-45 6 -45 -19 -29 -21 C-17 -22 -13 -10 -18 1" fill={gloves} stroke={outline} strokeWidth={w} />
+        <path d={inFront(k) ? FIST : GLOVE} fill={gloves} stroke={outline} strokeWidth={w} />
+        <path d={inFront(k) ? 'M-12 23 C-28 30 -43 16 -40 1 C-37 -11 -22 -11 -17 -1 C-15 4 -14 8 -8 11' : 'M-27 12 C-45 6 -45 -19 -29 -21 C-17 -22 -13 -10 -18 1'} fill={gloves} stroke={outline} strokeWidth={w} />
         {inFront(k) ? (
-          <path d="M-8 -24 C2 -30 16 -26 21 -16 M-5 -9 C5 -14 17 -11 22 -3" stroke={outline} strokeWidth={w} />
+          <>
+            <path d="M-13 -11 C-3 -18 15 -18 25 -9" stroke={outline} strokeWidth={w} />
+            <path d="M2 -29 C11 -30 19 -26 24 -20" stroke="#FFFFFF" strokeWidth={w * 0.9} opacity="0.75" />
+          </>
         ) : (
           <path d="M6 -28 C15 -27 21 -21 22 -13" stroke="#FFFFFF" strokeWidth={w * 0.9} opacity="0.75" />
         )}
