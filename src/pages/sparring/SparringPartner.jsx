@@ -4,6 +4,7 @@ import { isTouch, onTouchChange } from "../../lib/pointerMode";
 import { useSafeReducedMotion } from "../../lib/useSafeReducedMotion";
 import Boxer from "./Boxer";
 import Fight from "./Fight";
+import { loadHall } from "./ring3d/load";
 import { MODES, PUNCHES, attackKey } from "./rules";
 import POSES from "./poses";
 
@@ -176,6 +177,13 @@ const SparringPartner = () => {
     setTouch(isTouch());
     return onTouchChange(setTouch);
   }, []);
+
+  // Fetch the 3D hall while they read the title card, so the round starts in it.
+  useEffect(() => {
+    if (reduced) return;
+    const id = (window.requestIdleCallback ?? setTimeout)(() => loadHall().catch(() => {}));
+    return () => (window.cancelIdleCallback ?? clearTimeout)(id);
+  }, [reduced]);
 
   const start = () => {
     setRound((n) => n + 1);

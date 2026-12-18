@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Boxer from "./Boxer";
 import PlayerGlove from "./PlayerGlove";
 import Ring from "./Ring";
+import Ring3D from "./Ring3D";
 import { PUNCHES, answersFor, countersFor, createFight, step } from "./rules";
 import { useKeys, usePointer } from "./useControls";
 import { FIGHTER, createView, stampSpot, updateView, worldTransform } from "./view";
@@ -142,6 +143,14 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
   over.current = onOver;
   const [paused, setPaused] = useState(false);
   const [, draw] = useState(0);
+  // The 3D hall, when the browser can draw it and motion is welcome. ?ring=svg
+  // or ?ring=3d forces one. The SVG hall shows until the 3D one covers it.
+  const [deep, setDeep] = useState(false);
+  const [covered, setCovered] = useState(false);
+  useEffect(() => {
+    const forced = new URLSearchParams(window.location.search).get("ring");
+    setDeep(forced === "3d" || (forced !== "svg" && !reduced));
+  }, [reduced]);
 
   // The ring fills the screen like a cover image. Work out how much of it shows.
   useLayoutEffect(() => {
@@ -214,6 +223,7 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
   const h = half.current;
   const s = stamp.current;
   const spot = s.left > 0 && v.drawn ? stampSpot(h, v.zoom, s.side) : null;
+  const hall = { camera: v.camera, zoom: v.zoom, shake: v.offset, pan: v.pan, rig: v.rig, light: v.light, flash: v.flash, clock, reduced };
   const fighter = (pose) => (
     <g transform={`translate(${FIGHTER.x + v.at} ${FIGHTER.y}) scale(${FIGHTER.scale})`}>
       <Boxer
@@ -231,7 +241,20 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
       <div ref={stage} {...(paused ? {} : pointer)} className="absolute inset-0 touch-none">
         {v.drawn && (
           <>
-            <Ring camera={v.camera} zoom={v.zoom} shake={v.offset} pan={v.pan} rig={v.rig} light={v.light} flash={v.flash} clock={clock} reduced={reduced} />
+            {!(deep && covered) && <Ring {...hall} />}
+            {deep && (
+              <Ring3D
+                {...hall}
+                at={v.at}
+                wobble={v.wobble}
+                time={v.time}
+                onShown={setCovered}
+                onFail={() => {
+                  setDeep(false);
+                  setCovered(false);
+                }}
+              />
+            )}
             <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden="true">
               <g transform={worldTransform(v)}>
                 {fighter(v.drawn)}

@@ -1,5 +1,5 @@
-import { TIMING } from "./rules";
-import POSES, { blendPose } from "./poses";
+import { TIMING } from "./rules.js";
+import POSES, { blendPose } from "./poses.js";
 
 // Turns the fight's state into what is on screen this frame: his pose, where
 // your gloves are and how far your head has moved. Rive takes over the pose.
@@ -32,8 +32,10 @@ const poseFor = (f) => {
 
 // Where the fighter's 400 x 560 box sits in the 1440 x 900 ring.
 export const FIGHTER = { x: 492, y: 128, scale: 640 / 560 };
-const PIVOT = [720, 900];
-const FEET = [720, 720];
+export const PIVOT = [720, 900];
+export const FEET = [720, 720];
+// The floor point he stands on: the middle of the shadow Boxer draws at (204, 522).
+export const STANDS = [FIGHTER.x + 204 * FIGHTER.scale, FIGHTER.y + 522 * FIGHTER.scale];
 const LEAN = { x: 130, rot: 9 };
 
 const easeOut = (t) => 1 - (1 - t) ** 3;
@@ -61,6 +63,7 @@ export const createView = () => ({
   wash: 0, // red at the edges of your view after a hit
   ghost: 0, // double vision after a hit
   rush: 0, // speed lines while you slip
+  wobble: 0, // the ropes shivering after anyone is hit
   left: null,
   right: null,
 });
@@ -190,21 +193,18 @@ export const updateView = (v, f, dt, { half, reduced }) => {
   v.wash = Math.max(0, v.wash - dt * 2.2);
   v.ghost = Math.max(0, v.ghost - dt * 4);
   v.rush = !reduced && f.slip ? Math.max(0, 1 - f.slip.age / 0.3) : 0;
+  if (!reduced && f.events.some((e) => e.type === "hurt" || e.type === "land")) v.wobble = 1;
+  v.wobble = Math.max(0, v.wobble - still * 2.5);
   if (f.events.some((e) => e.type === "guarded")) v.shake = Math.max(v.shake, 0.2);
   v.shake = reduced ? 0 : Math.max(0, v.shake - dt * 4);
   v.offset = [Math.sin(v.time * 90) * v.shake * 16, Math.cos(v.time * 70) * v.shake * 12];
 
   // His head, as it appears after your own head has moved. A punch he slips goes where it was.
   const aim = f.punching?.dodged ? POSES.stance.head : v.drawn.head;
-  const head = [
-    FEET[0] + (FIGHTER.x + v.at + aim[0] * FIGHTER.scale - FEET[0]) * v.zoom - PIVOT[0],
-    FEET[1] + (FIGHTER.y + aim[1] * FIGHTER.scale - FEET[1]) * v.zoom - PIVOT[1],
-  ];
-  const a = (v.camera.rot * Math.PI) / 180;
-  const hit = [
-    PIVOT[0] + v.camera.x + head[0] * Math.cos(a) - head[1] * Math.sin(a),
-    PIVOT[1] + head[0] * Math.sin(a) + head[1] * Math.cos(a),
-  ];
+  const hit = apply(worldMatrix({ camera: v.camera, zoom: v.zoom, offset: [0, 0] }), [
+    FIGHTER.x + v.at + aim[0] * FIGHTER.scale,
+    FIGHTER.y + aim[1] * FIGHTER.scale,
+  ]);
   for (const k of ["left", "right"]) {
     const to = gloveTarget(k, f, half, small, hit);
     const now = v[k] ?? to;
@@ -223,5 +223,27 @@ export const stampSpot = (half, zoom, side) =>
     ? [720, (rigTop(half) + (BOARD.drop + BOARD.h) * zoom + FEET[1] - 534 * zoom) / 2]
     : [720 + side * Math.min(470, half.w - 170), 300];
 
-export const worldTransform = (v) =>
-  `translate(${v.camera.x + v.offset[0]} ${v.offset[1]}) rotate(${v.camera.rot} ${PIVOT.join(" ")}) translate(${FEET.map((n) => n * (1 - v.zoom)).join(" ")}) scale(${v.zoom})`;
+// 2D affines in SVG matrix order [a, b, c, d, e, f]: x' = ax + cy + e, y' = bx + dy + f.
+export const compose = (m, n) => [
+  m[0] * n[0] + m[2] * n[1],
+  m[1] * n[0] + m[3] * n[1],
+  m[0] * n[2] + m[2] * n[3],
+  m[1] * n[2] + m[3] * n[3],
+  m[0] * n[4] + m[2] * n[5] + m[4],
+  m[1] * n[4] + m[3] * n[5] + m[5],
+];
+export const apply = (m, [x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+export const translate = (x, y) => [1, 0, 0, 1, x, y];
+export const scaleAbout = (k, [x, y]) => [k, 0, 0, k, x * (1 - k), y * (1 - k)];
+const rotateAbout = (deg, [x, y]) => {
+  const a = (deg * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(a), Math.sin(a)];
+  return [cos, sin, -sin, cos, x - x * cos + y * sin, y - x * sin - y * cos];
+};
+
+// Your head: the lean, the roll and the shake, applied to everything in the ring.
+// The 3D hall uses this too, so the fighter and the floor move as one.
+export const headMatrix = ({ camera, offset }) =>
+  compose(translate(camera.x + offset[0], offset[1]), rotateAbout(camera.rot, PIVOT));
+export const worldMatrix = (v) => compose(headMatrix(v), scaleAbout(v.zoom, FEET));
+export const worldTransform = (v) => `matrix(${worldMatrix(v).join(" ")})`;
