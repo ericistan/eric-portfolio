@@ -23,7 +23,6 @@ export const TIMING = {
 
 // How many punches he's open for. A slip is the harder read, so it pays more.
 const CHANCES = { slip: 3, block: 1 };
-const FREEZE = { land: 0.06, hurt: 0.08, block: 0.04 };
 const EARLY_COST = 1.5;
 
 // Punching before he's open. One in a while sneaks through; keep doing it and
@@ -129,7 +128,6 @@ export const createFight = ({ mode = "basics", tell = 0.6, rng = Math.random } =
   holdAge: 0,
   punching: null, // { hand, type, age, lands, damage }
   queued: null, // { action, age }
-  freeze: 0,
   counters: 0,
   provoked: false, // this attack is his answer to your spamming
   guarded: 0, // recent punches that met a high guard
@@ -314,7 +312,6 @@ const stepYou = (f, dt) => {
       f.him = Math.max(0, f.him - p.damage);
       if (!p.lucky) f.counters += 1;
       f.hurt = { hand: p.hand, left: TIMING.hurt };
-      f.freeze = FREEZE.land;
       if (f.opening) f.opening.used += 1;
       emit(f, "land", { hand: p.hand, label: p.label, lucky: p.lucky });
       if (f.him === 0) return finish(f, "down");
@@ -346,9 +343,7 @@ const contact = (f) => {
     f.verdict = defenceOf(f);
     read.beaten += 1;
     if (read.pending !== null) read.times.push(read.pending);
-    const slipped = f.verdict.startsWith("slip");
-    if (!slipped) f.freeze = FREEZE.block;
-    emit(f, slipped ? "slipped" : "blocked", { attack: f.attack });
+    emit(f, f.verdict.startsWith("slip") ? "slipped" : "blocked", { attack: f.attack });
     return;
   }
   const tried = defenceOf(f);
@@ -356,7 +351,6 @@ const contact = (f) => {
   if (tried === "highGuard" && isStraight(f.attack)) {
     f.verdict = "guarded";
     f.me = Math.max(1, f.me - GUARD.cost);
-    f.freeze = FREEZE.block;
     emit(f, "guarded", { attack: f.attack });
     return;
   }
@@ -364,7 +358,6 @@ const contact = (f) => {
   const half = f.attack.target === "head" && tried === partial;
   f.verdict = half ? "half" : "hit";
   f.me = Math.max(0, f.me - (half ? damage / 2 : damage));
-  f.freeze = FREEZE.hurt;
   f.punching = null;
   f.queued = null;
   emit(f, "hurt", { attack: f.attack, tried, half });
@@ -431,11 +424,8 @@ const stepHim = (f, dt) => {
   }
 };
 
+// Hit-stop is the view's job: the fight and its clock never pause.
 const tick = (f, dt) => {
-  if (f.freeze > 0) {
-    f.freeze = Math.max(0, f.freeze - dt);
-    return;
-  }
   if (f.result) {
     f.t += dt;
     return;

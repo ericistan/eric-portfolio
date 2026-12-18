@@ -298,3 +298,22 @@ test("frame rate does not change the outcome", () => {
   };
   assert.equal(play(1 / 30), play(1 / 144));
 });
+
+// A clean hit freezes the picture for a moment, but never the fight or its clock.
+test("the clock keeps running through a hit either way", () => {
+  const runsOn = (f) => {
+    const before = f.clock;
+    step(f, 0.1);
+    assert.ok(Math.abs(before - f.clock - 0.1) < 1e-9);
+  };
+  const f = only("cross");
+  until(f, (_, e) => has(e, "hurt"));
+  runsOn(f);
+  until(f, () => f.phase === "stance");
+  inTell(f);
+  press(f, "slipLeft");
+  until(f, () => f.phase === "open");
+  press(f, "left");
+  until(f, (_, e) => has(e, "land"));
+  runsOn(f);
+});

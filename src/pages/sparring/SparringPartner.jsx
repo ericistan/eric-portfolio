@@ -19,6 +19,8 @@ const PALETTE = {
   "--sp-red": "#E3242B",
   "--sp-blue": "#2257E7",
   "--sp-canvas": "#DCD6CC",
+  "--sp-lamp": "#FFE2A8",
+  "--sp-haze": "#8A5A5F",
 };
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--sp-ink)";

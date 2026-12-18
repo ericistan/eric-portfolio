@@ -37,7 +37,11 @@ const FEET = [720, 720];
 const LEAN = { x: 130, rot: 9 };
 
 const easeOut = (t) => 1 - (1 - t) ** 3;
-const chase = (from, to, dt, rate) => from + (to - from) * (1 - Math.exp(-dt * rate));
+// Eases toward a target, then lands on it, so a settled scene stops changing.
+const chase = (from, to, dt, rate) => {
+  const next = from + (to - from) * (1 - Math.exp(-dt * rate));
+  return Math.abs(to - next) < 1e-3 ? to : next;
+};
 
 export const createView = () => ({
   key: "stance",
@@ -51,6 +55,12 @@ export const createView = () => ({
   at: 0, // how far he has drifted from the middle of your view
   pan: 0, // how far round the ring you have turned to follow him
   stride: 0, // 0 standing, 1 on the move
+  stop: 0, // hit-stop left
+  light: { tell: 0, open: 0 }, // 0 to 1: the light closing in, the gold sweep
+  flash: 0, // clock for the camera flashes in the crowd
+  wash: 0, // red at the edges of your view after a hit
+  ghost: 0, // double vision after a hit
+  rush: 0, // speed lines while you slip
   left: null,
   right: null,
 });
@@ -80,11 +90,21 @@ const shuffle = (pose, time, amount) => {
   return next;
 };
 
+// The lamp rig and the scoreboard hanging from it. On a phone the rig drops
+// below the tape strips, so the board sits between them.
+export const BOARD = { drop: 16, h: 88 };
+const rigTop = (half) => 450 - half.h + (half.w < 400 ? 96 : 6);
+
 // half: how much of the 1440 x 900 ring the screen shows, from its centre.
-// Step back far enough that his head clears the clock and, on a phone, his
-// front foot clears your gloves.
+// Step back far enough that the dots over his head clear the scoreboard and,
+// on a phone, his front foot clears your gloves.
 const zoomFor = (half) =>
-  Math.min(half.w < 400 ? 0.82 : 1, (FEET[1] - (450 - half.h) - half.hud) / 534);
+  Math.min(half.w < 400 ? 0.82 : 1, (FEET[1] - rigTop(half) - BOARD.drop - BOARD.h - 75) / 534);
+
+// Hit-stop, in seconds. Only the picture holds; the fight runs on underneath.
+const STOP = { clean: 0.08, block: 0.04 };
+const stopFor = (e) =>
+  (e.type === "land" || (e.type === "hurt" && !e.half) ? STOP.clean : e.type === "blocked" || e.type === "guarded" ? STOP.block : 0);
 
 // Lean as far as the screen allows while keeping his head and the ring on it.
 const leanFor = (half, zoom) => {
@@ -118,7 +138,9 @@ const gloveTarget = (side, f, half, small, hit) => {
 
 export const updateView = (v, f, dt, { half, reduced }) => {
   const small = half.w < 400;
-  const still = f.freeze > 0 ? 0 : dt;
+  if (!reduced) for (const e of f.events) v.stop = Math.max(v.stop, stopFor(e));
+  const still = v.stop > 0 ? 0 : dt;
+  v.stop = Math.max(0, v.stop - dt);
   v.time += still;
 
   const [key, duration] = poseFor(f);
@@ -148,11 +170,26 @@ export const updateView = (v, f, dt, { half, reduced }) => {
   const lean = f.slip?.age < 0.5 ? f.slip.kind : f.phase === "open" ? f.opening.by : null;
   const side = lean === "slipLeft" ? 1 : lean === "slipRight" ? -1 : 0;
   v.zoom = zoomFor(half);
+  v.rig = FEET[1] + (rigTop(half) - FEET[1]) / v.zoom;
   const most = leanFor(half, v.zoom);
   v.camera.x = chase(v.camera.x, side * (reduced ? Math.max(30, most.x) : most.x), dt, 18);
   v.camera.rot = chase(v.camera.rot, reduced ? 0 : side * most.rot, dt, 18);
 
-  if (f.events.some((e) => e.type === "hurt")) v.shake = Math.max(v.shake, f.events.some((e) => e.half) ? 0.4 : 1);
+  // The lamp closes in on a tell and swings gold onto him while he's open.
+  const telling = f.phase === "tell" || f.phase === "throw";
+  v.light.tell = chase(v.light.tell, telling ? 1 : 0, still, telling ? 9 : 5);
+  v.light.open = chase(v.light.open, f.phase === "open" ? 1 : 0, still, f.phase === "open" ? 12 : 4);
+  v.flash += still * (1 + 3 * v.light.open);
+
+  const hurt = f.events.find((e) => e.type === "hurt");
+  if (hurt) {
+    v.shake = Math.max(v.shake, hurt.half ? 0.4 : 1);
+    v.wash = Math.max(v.wash, hurt.half ? 0.5 : 1);
+    if (!reduced) v.ghost = Math.max(v.ghost, hurt.half ? 0.5 : 1);
+  }
+  v.wash = Math.max(0, v.wash - dt * 2.2);
+  v.ghost = Math.max(0, v.ghost - dt * 4);
+  v.rush = !reduced && f.slip ? Math.max(0, 1 - f.slip.age / 0.3) : 0;
   if (f.events.some((e) => e.type === "guarded")) v.shake = Math.max(v.shake, 0.2);
   v.shake = reduced ? 0 : Math.max(0, v.shake - dt * 4);
   v.offset = [Math.sin(v.time * 90) * v.shake * 16, Math.cos(v.time * 70) * v.shake * 12];
@@ -177,6 +214,14 @@ export const updateView = (v, f, dt, { half, reduced }) => {
   }
   return v;
 };
+
+// Where a verdict stamp lands, in ring units: beside him on a wide screen,
+// on the side your lean has pushed him away from; on a phone, between the
+// scoreboard and his head.
+export const stampSpot = (half, zoom, side) =>
+  half.w < 400
+    ? [720, (rigTop(half) + (BOARD.drop + BOARD.h) * zoom + FEET[1] - 534 * zoom) / 2]
+    : [720 + side * Math.min(470, half.w - 170), 300];
 
 export const worldTransform = (v) =>
   `translate(${v.camera.x + v.offset[0]} ${v.offset[1]}) rotate(${v.camera.rot} ${PIVOT.join(" ")}) translate(${FEET.map((n) => n * (1 - v.zoom)).join(" ")}) scale(${v.zoom})`;
