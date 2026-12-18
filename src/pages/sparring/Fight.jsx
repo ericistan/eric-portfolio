@@ -4,6 +4,7 @@ import PlayerGlove from "./PlayerGlove";
 import Ring from "./Ring";
 import Ring3D from "./Ring3D";
 import RiveBoxer from "./RiveBoxer";
+import RiveGloves from "./RiveGloves";
 import { PUNCHES, answersFor, countersFor, createFight, step } from "./rules";
 import SoundToggle from "./SoundToggle";
 import { useKeys, usePointer } from "./useControls";
@@ -20,6 +21,7 @@ const COACHED = 3; // his first few punches show you the answer
 const MESSAGE_TIME = 1.5;
 const STAMP_TIME = 0.55;
 const SETTLE = 1.1; // how long the last pose holds before you go back to your corner
+const RIVE_GLOVES = true; // false puts the SVG gloves back as the default
 
 // Walking out for a round, in seconds from Go again. The rules wait for all of
 // it: the camera leaves your stool, the card comes and goes with the bell, he
@@ -195,6 +197,13 @@ const Fight = ({ round, mode, tell, coach, reduced, touch, sound, off, onSound, 
   const [rive, setRive] = useState(false);
   const [riveDrawn, setRiveDrawn] = useState(false);
   useEffect(() => setRive(new URLSearchParams(window.location.search).get("fighter") !== "svg"), []);
+  // Your gloves in Rive (RIVE_GLOVES, or ?gloves=rive) unless ?gloves=svg. The SVG ones show until Rive has drawn, and if it fails.
+  const [riveGloves, setRiveGloves] = useState(false);
+  const [glovesDrawn, setGlovesDrawn] = useState(false);
+  useEffect(() => {
+    const forced = new URLSearchParams(window.location.search).get("gloves");
+    setRiveGloves(forced === "rive" || (forced !== "svg" && RIVE_GLOVES));
+  }, []);
 
   // The ring fills the screen like a cover image. Work out how much of it shows.
   useLayoutEffect(() => {
@@ -382,10 +391,27 @@ const Fight = ({ round, mode, tell, coach, reduced, touch, sound, off, onSound, 
                   </g>
                 )}
               </g>
-              <PlayerGlove side="left" {...v.left} />
-              <PlayerGlove side="right" {...v.right} />
+              {!glovesDrawn && (
+                <>
+                  <PlayerGlove side="left" {...v.left} />
+                  <PlayerGlove side="right" {...v.right} />
+                </>
+              )}
               {v.rush > 0 && <Rush amount={v.rush} side={f.slip.kind === "slipLeft" ? 1 : -1} half={h} />}
             </svg>
+            {riveGloves && (
+              <RiveGloves
+                view={v}
+                fight={f}
+                half={h}
+                reduced={reduced}
+                onReady={() => setGlovesDrawn(true)}
+                onFail={() => {
+                  setRiveGloves(false);
+                  setGlovesDrawn(false);
+                }}
+              />
+            )}
             </div>
           </>
         )}

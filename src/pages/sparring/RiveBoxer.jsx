@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { loadRive } from "./riveFile";
 import { FIGHTER, compose, translate, worldMatrix } from "./view";
 
 // The Amateur as a Rive rig (/rive/sparring.riv, artboard and state machine
@@ -16,14 +17,6 @@ const POSES = [
 ];
 const SIZE = [480, 600];
 const BOX = [40, 20]; // where the 400 x 560 fighter box starts in the artboard
-const SRC = "/rive/sparring.riv";
-
-let runtime = null;
-const loadRuntime = () =>
-  (runtime ??= Promise.all([import("@rive-app/canvas-lite"), import("@rive-app/canvas-lite/rive.wasm?url")]).then(([rive, wasm]) => {
-    rive.RuntimeLoader.setWasmUrl(wasm.default);
-    return rive;
-  }));
 
 // Artboard units to CSS px on the stage: the stage's cover fit, your head, then the fighter's box.
 const matrixFor = (v, half, shift = [0, 0]) =>
@@ -54,11 +47,11 @@ const RiveBoxer = ({ view: v, half, hold, reduced, onReady, onFail }) => {
   useEffect(() => {
     let gone = false;
     let made = null;
-    loadRuntime()
-      .then(({ Rive, Layout, Fit, Alignment }) => {
+    loadRive()
+      .then(({ rive: { Rive, Layout, Fit, Alignment }, file }) => {
         if (gone) return;
         made = new Rive({
-          src: SRC,
+          riveFile: file,
           canvas: canvas.current,
           artboard: "Amateur",
           stateMachine: "Amateur",
