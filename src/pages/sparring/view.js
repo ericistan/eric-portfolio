@@ -45,10 +45,10 @@ const chase = (from, to, dt, rate) => {
   return Math.abs(to - next) < 1e-3 ? to : next;
 };
 
-export const createView = () => ({
-  key: "stance",
-  from: POSES.stance,
-  pose: POSES.stance,
+export const createView = (key = "stance") => ({
+  key,
+  from: POSES[key],
+  pose: POSES[key],
   age: 1,
   time: 0,
   camera: { x: 0, rot: 0 },
@@ -139,14 +139,15 @@ const gloveTarget = (side, f, half, small, hit) => {
   return at(Math.min(555, half.w - (small ? 40 : 60)), bottom - (small ? 120 : 130), small ? 4 : 8, 1, 14);
 };
 
-export const updateView = (v, f, dt, { half, reduced }) => {
+// intro: the round hasn't started, so he plays to the crowd.
+export const updateView = (v, f, dt, { half, reduced, intro = false }) => {
   const small = half.w < 400;
   if (!reduced) for (const e of f.events) v.stop = Math.max(v.stop, stopFor(e));
   const still = v.stop > 0 ? 0 : dt;
   v.stop = Math.max(0, v.stop - dt);
   v.time += still;
 
-  const [key, duration] = poseFor(f);
+  const [key, duration] = intro ? ["taunt", 0.3] : poseFor(f);
   if (key !== v.key) {
     v.from = v.pose;
     v.key = key;

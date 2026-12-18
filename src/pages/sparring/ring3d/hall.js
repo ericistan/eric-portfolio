@@ -10,6 +10,15 @@ import { HEX, LENS_Y, buildHall, color, shapeCone, sway } from "./scene.js";
 const NEAR = 0.05;
 const FAR = 80;
 
+// Your stool in your corner, between rounds: low, just inside the ropes,
+// looking across the ring to his. hfov: how wide the lens is across the screen,
+// wider on a landscape screen so both ropes beside you stay in. lift: on a tall
+// screen the hall sits in the top of the picture, above the result.
+const STOOL = { at: [-2.95, 0.8, -2.95], turn: -0.75 * Math.PI + 0.2, tilt: -0.05, hfov: { wide: 104, tall: 74 }, lift: 0.55 };
+
+const lerp = (a, b, k) => a + (b - a) * k;
+const shortest = (from, to) => from + ((((to - from + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+
 // The cone and pool, in ring units at zoom 1 as the SVG draws them.
 const CONE = { top: 220, bottom: 330, narrow: 110 };
 const DEPTH = 0.52; // the pool is this much shallower than it is wide: the lamps hang in a row
@@ -26,6 +35,9 @@ export const createHall = (canvas, { onLost, onRestored }) => {
   scene.add(hall.world, hall.rig);
   for (const m of hall.veiled) m.userData.base = m.color.clone();
   const camera = new PerspectiveCamera();
+  camera.rotation.order = "YXZ";
+  const fight = new Array(16);
+  const stool = new Array(16);
 
   let toScreen = [1, 0, 0, 1, 0, 0];
   let last = null;
@@ -48,21 +60,29 @@ export const createHall = (canvas, { onLost, onRestored }) => {
 
   const draw = (props) => {
     last = props;
-    const { camera: lean, zoom, shake, pan = 0, rig, light, flash, clock, at = 0, wobble = 0, time = 0, reduced } = props;
+    const { camera: lean, zoom, shake, pan = 0, rig, light, flash, clock, at = 0, wobble = 0, time = 0, reduced, round = 1, corner = 0 } = props;
     const { head, ring } = lensFor({ camera: lean, zoom, offset: shake, pan, at });
 
     // A pinhole camera whose picture then goes through the same 2D steps as the fighter.
-    camera.position.set(...head.position);
-    camera.rotation.set(0, head.turn, 0);
     const [a, b, c, d, e, f] = compose(toScreen, ring);
-    camera.projectionMatrix.set(a, c, -e, 0, b, d, -f, 0, 0, 0, -(FAR + NEAR) / (FAR - NEAR), (-2 * FAR * NEAR) / (FAR - NEAR), 0, 0, -1, 0);
+    const [depthA, depthB] = [-(FAR + NEAR) / (FAR - NEAR), (-2 * FAR * NEAR) / (FAR - NEAR)];
+    fight.splice(0, 16, a, c, -e, 0, b, d, -f, 0, 0, 0, depthA, depthB, 0, 0, -1, 0);
+    // Between rounds the camera travels to your stool; corner is how far along.
+    // Both lenses are plain perspective, so blending them entry by entry is too.
+    const aspect = canvas.clientWidth / canvas.clientHeight || 1;
+    const fx = 1 / Math.tan((Math.PI / 360) * (aspect > 1 ? STOOL.hfov.wide : STOOL.hfov.tall));
+    stool.splice(0, 16, fx, 0, 0, 0, 0, fx * aspect, aspect > 1 ? 0 : -STOOL.lift, 0, 0, 0, depthA, depthB, 0, 0, -1, 0);
+    camera.projectionMatrix.set(...fight.map((n, i) => lerp(n, stool[i], corner)));
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    const turn = lerp(head.turn, shortest(head.turn, STOOL.turn), corner);
+    camera.position.set(...head.position.map((n, i) => lerp(n, STOOL.at[i], corner)));
+    camera.rotation.set(STOOL.tilt * corner, turn, 0);
     foot.set(...footOf(head, at));
 
     // The rig hangs over him and turns with you; the light follows his drift.
     const truss = trussHeight(rig);
     hall.rig.position.y = truss;
-    hall.rig.rotation.y = head.turn;
+    hall.rig.rotation.y = turn;
     const drift = at / LENS.perMetre;
     const width = (CONE.bottom - CONE.narrow * light.tell) / LENS.perMetre;
     const sweep = reduced ? 0 : (1 - light.open) * 0.42;
@@ -109,7 +129,7 @@ export const createHall = (canvas, { onLost, onRestored }) => {
 
     sway.wobble.value = reduced ? 0 : wobble;
     sway.time.value = time;
-    hall.board.write(clock);
+    hall.board.write(clock, round);
     renderer.render(scene, camera);
   };
 

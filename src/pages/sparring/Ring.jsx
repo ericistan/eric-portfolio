@@ -123,12 +123,40 @@ const Rig = memo(() => (
 ));
 Rig.displayName = "Rig";
 
+// Between rounds, on your stool: the ropes either side of your corner run in
+// close past you toward the far side. Wide at the screen edge, thin where they
+// meet the ring. A flat stand-in for the 3D hall's camera move.
+const STOOL_ROPES = [
+  [170, 300, "var(--sp-red)"],
+  [370, 360, "var(--sp-ink)"],
+  [570, 420, "var(--sp-blue)"],
+];
+const Stool = ({ amount, half, reduced }) => (
+  <g opacity={amount}>
+    <rect x="0" y="0" width="1440" height="900" fill="var(--sp-ground)" opacity="0.3" />
+    {[-1, 1].map((side) => {
+      const edge = 720 + side * (half.w + 40);
+      const inner = 720 + side * half.w * 0.42;
+      const slide = reduced ? 0 : side * 90 * (1 - amount);
+      return (
+        <g key={side} transform={`translate(${slide} 0)`} stroke={INK} strokeWidth="6" strokeLinejoin="round">
+          {STOOL_ROPES.map(([near, far, color]) => (
+            <path key={near} d={`M${edge} ${near - 26} L${inner} ${far - 5} L${inner} ${far + 5} L${edge} ${near + 26} Z`} fill={color} />
+          ))}
+        </g>
+      );
+    })}
+  </g>
+);
+
 // The hall: everything behind him. Takes the camera and the state of the fight
 // as plain numbers, so another renderer can take the same props.
 // camera: { x, rot } your lean. zoom, shake: [x, y] from the view. pan: how far
 // round you have turned. rig: the truss height. light: { tell, open }, 0 to 1.
-// flash: clock for the camera flashes. clock: the round clock as text.
-const Ring = ({ camera, zoom, shake, pan = 0, rig, light, flash, clock, reduced }) => {
+// flash: clock for the camera flashes. clock: the round clock as text. round:
+// for the board. corner: 0 to 1, how far you have sat down on your stool.
+// half: how much of the 1440 x 900 ring the screen shows, from its centre.
+const Ring = ({ camera, zoom, shake, pan = 0, rig, light, flash, clock, reduced, round = 1, corner = 0, half }) => {
   const slide = (size, speed, extra = 0) => {
     const x = (((extra - pan * speed) % size) + size) % size;
     return `translate(${x === 0 ? 0 : x - size} 0)`;
@@ -184,13 +212,14 @@ const Ring = ({ camera, zoom, shake, pan = 0, rig, light, flash, clock, reduced 
         <g transform={`translate(0 ${rig})`}>
           <Rig />
           <text x="720" y={BOARD.drop + 31} textAnchor="middle" className="font-mono" fontSize="15" letterSpacing="0.2em" fill="var(--sp-muted)">
-            ROUND 1
+            ROUND {round}
           </text>
           <text x="720" y={BOARD.drop + 74} textAnchor="middle" className="font-heading tabular-nums" fontSize="50" fontWeight="700" fill="var(--sp-ink)">
             {clock}
           </text>
         </g>
       </g>
+      {corner > 0 && <Stool amount={corner} half={half} reduced={reduced} />}
     </svg>
   );
 };

@@ -103,6 +103,7 @@ export const MODES = {
 export const attackKey = ({ punch, target }) => `${punch}:${target}`;
 
 export const createFight = ({ mode = "basics", tell = 0.6, rng = Math.random } = {}) => ({
+  mode,
   attacks: MODES[mode].attacks,
   tell,
   rng,
@@ -132,7 +133,9 @@ export const createFight = ({ mode = "basics", tell = 0.6, rng = Math.random } =
   provoked: false, // this attack is his answer to your spamming
   guarded: 0, // recent punches that met a high guard
   wild: 0, // recent punches thrown before he was open
-  reads: {}, // per attack: seen, beaten, times
+  reads: {}, // per attack: seen, beaten, hits, times
+  repeats: 0, // your punches he slipped because you threw the same fist twice
+  leaned: 0, // his punches that met your high guard
   result: null, // "down", "points", "lost", "beaten"
   pending: [], // emitted since the last step, key presses included
   events: [],
@@ -218,6 +221,7 @@ const startPunch = (f, hand) => {
     f.punching = { hand, type: counter.type, damage: counter.damage, label: counter.label, age: 0, lands: !dodged, dodged };
     if (dodged) {
       f.opening.used += 1;
+      f.repeats += 1;
       dodge(f, hand, false);
     }
     emit(f, "punch", { hand });
@@ -347,7 +351,10 @@ const contact = (f) => {
     return;
   }
   const tried = defenceOf(f);
-  if (tried === "highGuard") f.guarded += 1;
+  if (tried === "highGuard") {
+    f.guarded += 1;
+    f.leaned += 1;
+  }
   if (tried === "highGuard" && isStraight(f.attack)) {
     f.verdict = "guarded";
     f.me = Math.max(1, f.me - GUARD.cost);
@@ -358,6 +365,7 @@ const contact = (f) => {
   const half = f.attack.target === "head" && tried === partial;
   f.verdict = half ? "half" : "hit";
   f.me = Math.max(0, f.me - (half ? damage / 2 : damage));
+  read.hits += 1;
   f.punching = null;
   f.queued = null;
   emit(f, "hurt", { attack: f.attack, tried, half });
@@ -391,7 +399,7 @@ const stepHim = (f, dt) => {
       emit(f, "countering", {});
     }
     const key = attackKey(f.attack);
-    f.reads[key] ??= { ...f.attack, seen: 0, beaten: 0, times: [], pending: null };
+    f.reads[key] ??= { ...f.attack, seen: 0, beaten: 0, hits: 0, times: [], pending: null };
     f.reads[key].seen += 1;
     f.reads[key].pending = null;
     setPhase(f, "tell");

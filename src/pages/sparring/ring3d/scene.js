@@ -87,11 +87,12 @@ const piece = (solid, outline, make, hex) => {
   if (outline) outline.push(bare(make(OUTLINE)));
 };
 
-const CORNERS = [
-  [-1, -1, HEX.blue], // far left as you start
-  [1, -1, HEX.red],
+// Yours is blue, far left as you start; his is red, across the diagonal.
+export const CORNERS = [
+  [-1, -1, HEX.blue],
+  [1, -1, HEX.white],
   [-1, 1, HEX.white],
-  [1, 1, HEX.white],
+  [1, 1, HEX.red],
 ];
 
 // Posts, pads and the apron's edge, fixed to the world.
@@ -381,7 +382,7 @@ const glowing = (hex, opacity, order, geometry) => {
 
 const disc = () => new CircleGeometry(1, 48).rotateX(-Math.PI / 2);
 
-// The board face, redrawn only when the clock's text changes.
+// The board face, redrawn only when the clock or the round changes.
 const boardFace = () => {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -389,9 +390,9 @@ const boardFace = () => {
   const texture = new CanvasTexture(canvas);
   const mesh = new Mesh(new PlaneGeometry(BOARD.w, BOARD.h).translate(0, BOARD.y, 0.031), new MeshBasicMaterial({ map: texture }));
   let shown = null;
-  const write = (clock) => {
-    if (clock === shown) return;
-    shown = clock;
+  const write = (clock, round) => {
+    if (`${round} ${clock}` === shown) return;
+    shown = `${round} ${clock}`;
     const g = canvas.getContext("2d");
     const k = canvas.width / 200;
     const fonts = getComputedStyle(document.documentElement);
@@ -406,7 +407,7 @@ const boardFace = () => {
     g.fillStyle = css(HEX.muted);
     g.font = `${15 * k}px ${fonts.getPropertyValue("--font-mono")}`;
     g.letterSpacing = `${3 * k}px`;
-    g.fillText("ROUND 1", 100 * k, 31 * k);
+    g.fillText(`ROUND ${round}`, 100 * k, 31 * k);
     g.fillStyle = css(HEX.white);
     g.font = `700 ${50 * k}px ${fonts.getPropertyValue("--font-heading")}`;
     g.letterSpacing = "0px";

@@ -3,7 +3,9 @@ import Boxer from "./Boxer";
 import PlayerGlove from "./PlayerGlove";
 import Ring from "./Ring";
 import Ring3D from "./Ring3D";
+import RiveBoxer from "./RiveBoxer";
 import { PUNCHES, answersFor, countersFor, createFight, step } from "./rules";
+import SoundToggle from "./SoundToggle";
 import { useKeys, usePointer } from "./useControls";
 import { FIGHTER, createView, stampSpot, updateView, worldTransform } from "./view";
 
@@ -17,7 +19,30 @@ const ANSWERS = {
 const COACHED = 3; // his first few punches show you the answer
 const MESSAGE_TIME = 1.5;
 const STAMP_TIME = 0.55;
-const SETTLE = 1.1; // how long the last pose holds before the result card
+const SETTLE = 1.1; // how long the last pose holds before you go back to your corner
+
+// Walking out for a round, in seconds from Go again. The rules wait for all of
+// it: the camera leaves your stool, the card comes and goes with the bell, he
+// puts his hands up, and only then does the clock start.
+const INTRO = { length: 1.2, travel: 0.7, card: 0.15, stance: 0.9 };
+// The round card, on the intro's own clock so it lands with the bell even when
+// loading the hall stalls the page: in on a fast ease-out, held, out quicker.
+const CARD = { land: 0.24, leave: 0.62, gone: 0.8 };
+const cardLook = (t, reduced) => {
+  if (t <= 0 || t >= CARD.gone) return { opacity: 0 };
+  if (reduced) return { opacity: 1 };
+  if (t < CARD.land) {
+    const k = 1 - (1 - t / CARD.land) ** 4;
+    return { opacity: k, translate: `${-64 * (1 - k)}px 0`, rotate: `${-3 + k}deg` };
+  }
+  if (t < CARD.leave) return { rotate: "-2deg" };
+  const k = ((t - CARD.leave) / (CARD.gone - CARD.leave)) ** 2;
+  return { opacity: 1 - k, translate: `${48 * k}px 0`, rotate: `${-2 + k}deg` };
+};
+// Back to your stool after the bell. The result shows before the camera lands.
+const CORNER = { travel: 0.8, show: 0.55 };
+const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+const startScene = (corner) => ({ intro: INTRO.length, corner, card: corner > 0 ? INTRO.card : 0.05, rang: false, told: false, hurry: false });
 
 const nameOf = ({ punch, target }) => `${PUNCHES[punch].label}${target === "body" ? " to the body" : ""}`;
 
@@ -45,7 +70,7 @@ const pastGuard = ({ punch, target }) =>
   target === "body" ? "went under your guard" : punch === "hook" ? "went round your guard" : "split your guard";
 
 // Athletic tape with torn ends, for the names in the hall.
-const TORN =
+export const TORN =
   "polygon(0 0, 100% 0, calc(100% - 4px) 18%, 100% 34%, calc(100% - 5px) 52%, 100% 68%, calc(100% - 3px) 84%, 100% 100%, 0 100%, 5px 82%, 0 66%, 3px 50%, 0 34%, 5px 16%)";
 
 const Tape = ({ name, value, color, end, tilt }) => (
@@ -129,13 +154,28 @@ const Rush = ({ amount, side, half }) => {
   );
 };
 
-const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
+// round: the round number; a new one starts the next round in the same hall.
+// sound: the game's sound (sound.js). children: the corner, once the round is over.
+const Fight = ({ round, mode, tell, coach, reduced, touch, sound, off, onSound, onOver, onQuit, children }) => {
   const fight = useRef(null);
   fight.current ??= createFight({ mode, tell });
   const view = useRef(null);
-  view.current ??= createView();
+  view.current ??= createView("taunt");
   const note = useRef({ text: "", left: 0 });
   const stamp = useRef({ id: 0, left: 0 });
+  const scene = useRef(null);
+  scene.current ??= startScene(0);
+  const [intro, setIntro] = useState(true);
+  // Go again: a fresh fight, walking out from the stool you are sitting on.
+  const [begun, setBegun] = useState(round);
+  if (begun !== round) {
+    setBegun(round);
+    setIntro(true);
+    fight.current = createFight({ mode, tell });
+    view.current = createView("taunt");
+    note.current = { text: "", left: 0 };
+    scene.current = startScene(scene.current.corner);
+  }
   const half = useRef({ w: 720, h: 450, scale: 1 });
   const stage = useRef(null);
   const resume = useRef(null);
@@ -151,6 +191,10 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
     const forced = new URLSearchParams(window.location.search).get("ring");
     setDeep(forced === "3d" || (forced !== "svg" && !reduced));
   }, [reduced]);
+  // The Rive fighter unless ?fighter=svg. The SVG one shows until Rive has drawn, and if it fails.
+  const [rive, setRive] = useState(false);
+  const [riveDrawn, setRiveDrawn] = useState(false);
+  useEffect(() => setRive(new URLSearchParams(window.location.search).get("fighter") !== "svg"), []);
 
   // The ring fills the screen like a cover image. Work out how much of it shows.
   useLayoutEffect(() => {
@@ -160,7 +204,10 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
       half.current = { w: width / scale / 2, h: height / scale / 2, scale };
     };
     measure();
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(() => {
+      measure();
+      draw((n) => n + 1);
+    });
     observer.observe(stage.current);
     return () => observer.disconnect();
   }, []);
@@ -170,8 +217,30 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
     let last = performance.now();
     let frame = requestAnimationFrame(function loop(now) {
       const f = fight.current;
+      const sc = scene.current;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+
+      if (sc.intro > 0) {
+        if (sc.hurry) sc.intro = 0;
+        else sc.intro -= dt;
+        const t = INTRO.length - sc.intro;
+        if (!sc.rang && (t >= sc.card + CARD.land || sc.intro <= 0)) {
+          sc.rang = true;
+          sound.bell(false);
+        }
+        sc.corner = reduced || sc.intro <= 0 ? 0 : Math.max(0, sc.corner - dt / INTRO.travel);
+        updateView(view.current, f, dt, { half: half.current, reduced, intro: t < INTRO.stance && sc.intro > 0 });
+        sound.frame(f, dt, { intro: true });
+        if (sc.intro <= 0) {
+          sc.hurry = false;
+          setIntro(false);
+        }
+        draw((n) => n + 1);
+        frame = requestAnimationFrame(loop);
+        return;
+      }
+
       step(f, dt);
       note.current.left -= dt;
       stamp.current.left -= dt;
@@ -194,19 +263,48 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
         }
       }
       updateView(view.current, f, dt, { half: half.current, reduced });
+      sound.frame(f, dt, { corner: sc.corner > 0 });
+      if (f.result && f.t >= SETTLE) {
+        sc.corner = reduced || sc.hurry ? 1 : Math.min(1, sc.corner + dt / CORNER.travel);
+        if (!sc.told && sc.corner >= CORNER.show) {
+          sc.told = true;
+          over.current(f);
+        }
+      }
       draw((n) => n + 1);
-      if (f.result && f.t >= SETTLE) over.current(f);
-      else frame = requestAnimationFrame(loop);
+      if (sc.corner < 1) frame = requestAnimationFrame(loop);
     });
     return () => cancelAnimationFrame(frame);
-  }, [paused, reduced, touch]);
+  }, [paused, reduced, touch, round, sound]);
+
+  // Any key or tap hurries the walk out, or the walk back to your stool.
+  useEffect(() => {
+    const hurry = (e) => {
+      if (e.repeat) return;
+      const f = fight.current;
+      if (scene.current.intro > 0 || (f.result && f.t >= SETTLE)) scene.current.hurry = true;
+    };
+    window.addEventListener("keydown", hurry);
+    window.addEventListener("pointerdown", hurry);
+    return () => {
+      window.removeEventListener("keydown", hurry);
+      window.removeEventListener("pointerdown", hurry);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (import.meta.env.DEV) window.__fight = fight;
+  }, []);
+  useEffect(() => sound.hold(paused), [sound, paused]);
+  // Leaving the ring: the room goes quiet.
+  useEffect(() => () => sound.mood("quiet"), [sound]);
 
   const pause = () => {
     if (fight.current.result) return;
     fight.current.holds = [];
     setPaused(true);
   };
-  useKeys(fight, !paused, pause);
+  useKeys(fight, !paused && !intro, pause);
   const pointer = usePointer(fight);
 
   useEffect(() => {
@@ -223,7 +321,12 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
   const h = half.current;
   const s = stamp.current;
   const spot = s.left > 0 && v.drawn ? stampSpot(h, v.zoom, s.side) : null;
-  const hall = { camera: v.camera, zoom: v.zoom, shake: v.offset, pan: v.pan, rig: v.rig, light: v.light, flash: v.flash, clock, reduced };
+  const sc = scene.current;
+  const corner = easeInOut(sc.corner);
+  const cornered = sc.corner > 0;
+  // He walks back to his corner as the camera leaves; your gloves drop to your knees.
+  const figure = Math.max(0, 1 - sc.corner * 2);
+  const hall = { camera: v.camera, zoom: v.zoom, shake: v.offset, pan: v.pan, rig: v.rig, light: v.light, flash: v.flash, clock, reduced, round, corner, half: h };
   const fighter = (pose) => (
     <g transform={`translate(${FIGHTER.x + v.at} ${FIGHTER.y}) scale(${FIGHTER.scale})`}>
       <Boxer
@@ -232,6 +335,7 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
         impact={f.hurt?.hand}
         chances={f.phase === "open" ? [f.opening.max - f.opening.used, f.opening.max] : null}
         low={v.low}
+        marksOnly={riveDrawn}
       />
     </g>
   );
@@ -255,6 +359,20 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
                 }}
               />
             )}
+            <div className="absolute inset-0" style={{ opacity: figure, visibility: figure > 0 ? "visible" : "hidden" }}>
+            {rive && (
+              <RiveBoxer
+                view={v}
+                half={h}
+                hold={paused || v.stop > 0}
+                reduced={reduced}
+                onReady={() => setRiveDrawn(true)}
+                onFail={() => {
+                  setRive(false);
+                  setRiveDrawn(false);
+                }}
+              />
+            )}
             <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden="true">
               <g transform={worldTransform(v)}>
                 {fighter(v.drawn)}
@@ -268,6 +386,7 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
               <PlayerGlove side="right" {...v.right} />
               {v.rush > 0 && <Rush amount={v.rush} side={f.slip.kind === "slipLeft" ? 1 : -1} half={h} />}
             </svg>
+            </div>
           </>
         )}
       </div>
@@ -277,7 +396,7 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,transparent_30%,rgb(227_36_43/0.6))] will-change-[opacity]"
         style={{ opacity: v.wash }}
       />
-      {f.result === "beaten" && <div className="pointer-events-none absolute inset-0 bg-(--sp-ground)" style={{ opacity: blinkAt(f.t) }} />}
+      {f.result === "beaten" && <div className="pointer-events-none absolute inset-0 bg-(--sp-ground)" style={{ opacity: blinkAt(f.t) * (1 - corner) }} />}
 
       {spot && (
         <p
@@ -294,18 +413,33 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
         </p>
       )}
 
+      {intro && (
+        <p role="status" className="pointer-events-none absolute inset-x-0 top-[34%] flex justify-center">
+          <span
+            className="block border-4 border-(--sp-ground) bg-[#EFE8DC] px-8 py-2 font-heading text-5xl leading-none font-bold tracking-[0.04em] text-(--sp-ground) uppercase shadow-[0_4px_0_rgb(0_0_0/0.35)] will-change-transform md:px-12 md:py-3 md:text-7xl"
+            style={cardLook(INTRO.length - sc.intro - sc.card, reduced)}
+          >
+            Round {round}
+          </span>
+        </p>
+      )}
+
+      <div inert={cornered} className={`transition-opacity duration-200 ease-out ${cornered ? "opacity-0" : ""}`}>
       <p role="timer" className="sr-only">{clock}</p>
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between px-4 pt-4 md:px-14 md:pt-[min(2.75rem,4dvh)]">
         <div className="flex flex-col items-start gap-1 md:gap-2">
           <Tape name="You" value={f.me} color="var(--sp-blue)" tilt="-2deg" />
-          <button
-            type="button"
-            onClick={pause}
-            className="pointer-events-auto -ml-2 min-h-11 px-2 text-sm text-(--sp-muted) hover:text-(--sp-ink) focus-visible:outline-2 focus-visible:outline-(--sp-ink)"
-          >
-            Pause
-          </button>
+          <div className="pointer-events-auto -ml-2 flex">
+            <button
+              type="button"
+              onClick={pause}
+              className="min-h-11 px-2 text-sm text-(--sp-muted) hover:text-(--sp-ink) focus-visible:outline-2 focus-visible:outline-(--sp-ink)"
+            >
+              Pause
+            </button>
+            <SoundToggle off={off} onToggle={onSound} />
+          </div>
         </div>
         <Tape name="The Amateur" value={f.him} color="var(--sp-red)" end tilt="1.5deg" />
       </div>
@@ -317,6 +451,7 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
           <Prompts fight={f} coach={coach} touch={touch} message={note.current.left > 0 ? note.current.text : null} />
         </Plate>
       </p>
+      </div>
 
       {paused && (
         <div role="dialog" aria-modal="true" aria-label="Paused" className="absolute inset-0 flex flex-col items-center justify-center gap-6 bg-(--sp-ground)/85">
@@ -329,8 +464,11 @@ const Fight = ({ mode, tell, coach, reduced, touch, onOver, onQuit }) => {
               Leave the round
             </button>
           </div>
+          <SoundToggle off={off} onToggle={onSound} />
         </div>
       )}
+
+      {children}
     </div>
   );
 };
