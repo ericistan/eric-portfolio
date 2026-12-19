@@ -9,7 +9,7 @@ import PageFrame from "../components/PageFrame.jsx";
 
 const HomePage = () => {
   return (
-    <PageFrame>
+    <PageFrame living>
       <HeroSection />
       <CaseStudySection />
       <HowIWorkSection />
