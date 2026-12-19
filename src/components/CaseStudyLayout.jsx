@@ -7,6 +7,7 @@ import LineSidebar from "./LineSidebar/LineSidebar";
 import PageLoader from "./PageLoader";
 import CtaSection from "./HomePage/CtaSection.jsx";
 import CaseStudyImage from "./CaseStudyImage.jsx";
+import CaseStudyVideo from "./CaseStudyVideo.jsx";
 import BackToTopButton from "./BackToTopButton.jsx";
 import MoreCaseStudies from "./MoreCaseStudies.jsx";
 import PageFrame from "./PageFrame.jsx";
@@ -159,14 +160,26 @@ const CaseStudyLayout = ({
                   </div>
                 </div>
                 <div>
-                  <CaseStudyImage
-                    src={header.image.src}
-                    alt={header.image.alt}
-                    className="object-cover"
-                    spacing={false}
-                    loading="eager"
-                    fetchPriority="high"
-                  />
+                  {header.video ? (
+                    <CaseStudyVideo
+                      src={header.video.src}
+                      poster={header.image.src}
+                      label={header.video.label}
+                      width={header.video.width}
+                      height={header.video.height}
+                      spacing={false}
+                      eager
+                    />
+                  ) : (
+                    <CaseStudyImage
+                      src={header.image.src}
+                      alt={header.image.alt}
+                      className="object-cover"
+                      spacing={false}
+                      loading="eager"
+                      fetchPriority="high"
+                    />
+                  )}
                 </div>
               </div>
             )}
