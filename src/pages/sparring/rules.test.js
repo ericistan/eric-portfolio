@@ -298,3 +298,43 @@ test("frame rate does not change the outcome", () => {
   };
   assert.equal(play(1 / 30), play(1 / 144));
 });
+
+// A clean hit freezes the picture for a moment, but never the fight or its clock.
+test("the clock keeps running through a hit either way", () => {
+  const runsOn = (f) => {
+    const before = f.clock;
+    step(f, 0.1);
+    assert.ok(Math.abs(before - f.clock - 0.1) < 1e-9);
+  };
+  const f = only("cross");
+  until(f, (_, e) => has(e, "hurt"));
+  runsOn(f);
+  until(f, () => f.phase === "stance");
+  inTell(f);
+  press(f, "slipLeft");
+  until(f, () => f.phase === "open");
+  press(f, "left");
+  until(f, (_, e) => has(e, "land"));
+  runsOn(f);
+});
+
+test("the round keeps a tally for the corner: hits per punch, slipped repeats, punches on the high guard", () => {
+  const f = only("cross");
+  until(f, (_, e) => has(e, "hurt"));
+  inTell(f);
+  press(f, "highGuard");
+  until(f, () => f.phase === "stance");
+  release(f, "highGuard");
+  inTell(f);
+  press(f, "slipLeft");
+  until(f, () => f.phase === "open");
+  press(f, "left");
+  run(f, 0.3);
+  press(f, "left");
+  run(f, 0.3);
+  const read = f.reads["cross:head"];
+  assert.deepEqual([read.seen, read.beaten, read.hits], [3, 1, 1]);
+  assert.equal(f.leaned, 1);
+  assert.equal(f.repeats, 1);
+  assert.equal(f.mode, "all");
+});

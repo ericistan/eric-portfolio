@@ -17,6 +17,8 @@ const HEADS = {
 };
 
 const GLOVE = 'M-25 20 C-38 4 -38 -38 -2 -40 C30 -41 38 -18 32 4 C31 11 28 16 25 20 Z';
+// The same glove pointed straight at you: all knuckles, with the cuff out of sight behind it.
+const FIST = 'M-31 -2 C-32 -28 -16 -38 3 -38 C26 -38 37 -23 35 -1 C34 19 21 29 3 29 C-17 29 -30 18 -31 -2 Z';
 
 // front = lead foot, turned slightly off straight. angle = back foot, turned out further. side = sitting.
 const BOOT = {
@@ -32,7 +34,8 @@ const LACES = {
 
 // Draws one pose. `ring` (1 to 0) is how much of his opening is left, `impact` the fist that landed,
 // `chances` [left, total] is how many punches he's still open for, `low` (0 to 1) drops in the arrow that says he is going to the body.
-const Boxer = ({ character = 'amateur', pose: p, ring = 0, impact = null, chances = null, low = 0 }) => {
+// `marksOnly` draws just the marks around him (motion ink, sweat, stars, the arrow, the dots, the ring), for when Rive draws his body.
+const Boxer = ({ character = 'amateur', pose: p, ring = 0, impact = null, chances = null, low = 0, marksOnly = false }) => {
   const gloves = 'var(--sp-red)';
   const accent = 'var(--sp-gold)';
   const marks = 'var(--sp-ink)';
@@ -160,10 +163,13 @@ const Boxer = ({ character = 'amateur', pose: p, ring = 0, impact = null, chance
     return (
       <g key={k} transform={`translate(${g[0]} ${g[1]}) rotate(${g[2]}) scale(${flip ? -z : z} ${z})`}>
         {!inFront(k) && <rect x="-21" y="18" width="43" height="21" rx="6" fill="#F4F1EC" stroke={outline} strokeWidth={w} />}
-        <path d={GLOVE} fill={gloves} stroke={outline} strokeWidth={w} />
-        <path d="M-27 12 C-45 6 -45 -19 -29 -21 C-17 -22 -13 -10 -18 1" fill={gloves} stroke={outline} strokeWidth={w} />
+        <path d={inFront(k) ? FIST : GLOVE} fill={gloves} stroke={outline} strokeWidth={w} />
+        <path d={inFront(k) ? 'M-12 23 C-28 30 -43 16 -40 1 C-37 -11 -22 -11 -17 -1 C-15 4 -14 8 -8 11' : 'M-27 12 C-45 6 -45 -19 -29 -21 C-17 -22 -13 -10 -18 1'} fill={gloves} stroke={outline} strokeWidth={w} />
         {inFront(k) ? (
-          <path d="M-8 -24 C2 -30 16 -26 21 -16 M-5 -9 C5 -14 17 -11 22 -3" stroke={outline} strokeWidth={w} />
+          <>
+            <path d="M-13 -11 C-3 -18 15 -18 25 -9" stroke={outline} strokeWidth={w} />
+            <path d="M2 -29 C11 -30 19 -26 24 -20" stroke="#FFFFFF" strokeWidth={w * 0.9} opacity="0.75" />
+          </>
         ) : (
           <path d="M6 -28 C15 -27 21 -21 22 -13" stroke="#FFFFFF" strokeWidth={w * 0.9} opacity="0.75" />
         )}
@@ -340,39 +346,43 @@ const Boxer = ({ character = 'amateur', pose: p, ring = 0, impact = null, chance
 
   return (
     <g fill="none" stroke={outline} strokeWidth={O} strokeLinecap="round" strokeLinejoin="round">
-      <ellipse cx="204" cy="522" rx={(p.flat ? 190 : 128) + wide * 0.8} ry="18" fill={outline} stroke="none" opacity="0.35" />
-      {character === 'roo' && tube(`M${p.hip[0]} ${p.hip[1] + 24} C${p.hip[0] + 60} ${p.hip[1] + 70} ${p.hip[0] + 90} 528 ${p.hip[0] + 168} 506`, 26, c.skin, 'Tail')}
-      <g>
-        {tube(legPath(hipAt.l, knees[0], boots[0].ankle), boots[0].leg, c.skin, 'Left leg')}
-        {tube(legPath(hipAt.r, knees[1], boots[1].ankle), boots[1].leg, c.skin, 'Right leg')}
-        {boots.map((b) => (
-          <g key={b.k} strokeWidth={O / b.z} transform={b.kind === 'ball' ? `translate(${r(b.toe[0])} ${r(b.toe[1])}) scale(${r(b.z * 100) / 100})` : `translate(${r(foot[b.k][0])} ${r(foot[b.k][1])}) scale(${b.flip ? -b.z : b.z} ${b.z})`}>
-            <path d={b.kind === 'ball' ? ball(b).shape : BOOT[b.kind]} fill={c.boots} stroke={outline} />
-            <path d={b.kind === 'ball' ? ball(b).laces : LACES[b.kind]} stroke={outline} strokeWidth={3 / b.z} />
+      {!marksOnly && (
+        <>
+          <ellipse cx="204" cy="522" rx={(p.flat ? 190 : 128) + wide * 0.8} ry="18" fill={outline} stroke="none" opacity="0.35" />
+          {character === 'roo' && tube(`M${p.hip[0]} ${p.hip[1] + 24} C${p.hip[0] + 60} ${p.hip[1] + 70} ${p.hip[0] + 90} 528 ${p.hip[0] + 168} 506`, 26, c.skin, 'Tail')}
+          <g>
+            {tube(legPath(hipAt.l, knees[0], boots[0].ankle), boots[0].leg, c.skin, 'Left leg')}
+            {tube(legPath(hipAt.r, knees[1], boots[1].ankle), boots[1].leg, c.skin, 'Right leg')}
+            {boots.map((b) => (
+              <g key={b.k} strokeWidth={O / b.z} transform={b.kind === 'ball' ? `translate(${r(b.toe[0])} ${r(b.toe[1])}) scale(${r(b.z * 100) / 100})` : `translate(${r(foot[b.k][0])} ${r(foot[b.k][1])}) scale(${b.flip ? -b.z : b.z} ${b.z})`}>
+                <path d={b.kind === 'ball' ? ball(b).shape : BOOT[b.kind]} fill={c.boots} stroke={outline} />
+                <path d={b.kind === 'ball' ? ball(b).laces : LACES[b.kind]} stroke={outline} strokeWidth={3 / b.z} />
+              </g>
+            ))}
           </g>
-        ))}
-      </g>
-      {[torso, shorts]}
-      {tube(`M${p.neck[0]} ${p.neck[1] + 4} L${r(mix(p.neck, p.head, 0.5)[0])} ${r(mix(p.neck, p.head, 0.5)[1])}`, c.limb * 1.05, c.skin, 'Neck')}
-      <path d={`M${p.neck[0]} ${p.neck[1] + 4} L${at(p.neck, 0, 9, lean).map(r).join(' ')}`} stroke={c.skin} strokeWidth={c.limb * 1.05} />
-      {arm('l')}
-      {arm('r')}
-      {impact && <polygon points={burst(p.head[0] + (impact === 'left' ? -58 : 58), p.head[1] + 4, 9, 98, 46)} fill={accent} />}
-      <g transform={`translate(${p.head[0]} ${p.head[1]}) rotate(${p.head[2]}) scale(${c.size})`}>
-        {behindHead}
-        {ears}
-        <path d={HEADS[c.head]} fill={c.skin} {...line} />
-        {onHead}
-        <g strokeWidth="6" transform={`translate(${lx * 0.6} ${2 + Math.max(-3, Math.min(3, ly * 0.5))})`}>
-          {eye(-17, 'l')}
-          {eye(17, 'r')}
-          {brow(-17, p.brow[0])}
-          {brow(17, p.brow[1])}
-          {nose}
-          <g transform={character === 'wall' ? 'translate(0 12) scale(0.8)' : character === 'roo' ? 'translate(0 6) scale(0.85)' : character === 'oldhand' ? 'translate(0 9) scale(0.8)' : undefined}>{mouths[p.mouth]}</g>
-        </g>
-      </g>
-      {p.front === 'r' || p.top === 'r' ? [glove('l'), glove('r')] : [glove('r'), glove('l')]}
+          {[torso, shorts]}
+          {tube(`M${p.neck[0]} ${p.neck[1] + 4} L${r(mix(p.neck, p.head, 0.5)[0])} ${r(mix(p.neck, p.head, 0.5)[1])}`, c.limb * 1.05, c.skin, 'Neck')}
+          <path d={`M${p.neck[0]} ${p.neck[1] + 4} L${at(p.neck, 0, 9, lean).map(r).join(' ')}`} stroke={c.skin} strokeWidth={c.limb * 1.05} />
+          {arm('l')}
+          {arm('r')}
+          {impact && <polygon points={burst(p.head[0] + (impact === 'left' ? -58 : 58), p.head[1] + 4, 9, 98, 46)} fill={accent} />}
+          <g transform={`translate(${p.head[0]} ${p.head[1]}) rotate(${p.head[2]}) scale(${c.size})`}>
+            {behindHead}
+            {ears}
+            <path d={HEADS[c.head]} fill={c.skin} {...line} />
+            {onHead}
+            <g strokeWidth="6" transform={`translate(${lx * 0.6} ${2 + Math.max(-3, Math.min(3, ly * 0.5))})`}>
+              {eye(-17, 'l')}
+              {eye(17, 'r')}
+              {brow(-17, p.brow[0])}
+              {brow(17, p.brow[1])}
+              {nose}
+              <g transform={character === 'wall' ? 'translate(0 12) scale(0.8)' : character === 'roo' ? 'translate(0 6) scale(0.85)' : character === 'oldhand' ? 'translate(0 9) scale(0.8)' : undefined}>{mouths[p.mouth]}</g>
+            </g>
+          </g>
+          {p.front === 'r' || p.top === 'r' ? [glove('l'), glove('r')] : [glove('r'), glove('l')]}
+        </>
+      )}
       {ink.length > 0 && (
         <g stroke={marks} strokeWidth="7">
           {ink.map((d) => (
