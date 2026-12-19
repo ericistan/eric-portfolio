@@ -2,6 +2,7 @@ import formjoHeroImage from "../assets/case-study_formjo-hero_thumb.webp";
 import koinSightHeroImage from "../assets/case-study_koin-sight_portfolio-dashboard_thumb.webp";
 import startSearchHeroImage from "../assets/case-study_start-search_portfolio-dashboard_thumb.webp";
 import raincityHeroImage from "../assets/case-study_raincity-boxing-hero_thumb.webp";
+import strikewellHeroImage from "../assets/strikewell/hero-thumb.webp";
 
 /**
  * Single source of truth for everything listed on /work (and the case study
@@ -61,6 +62,24 @@ export const WORK_TYPES = [
 ];
 
 export const work = [
+  {
+    slug: "strikewell",
+    type: "case-study",
+    tagline: "Client Site Rebuild",
+    title: "Strikewell",
+    year: "2026",
+    credit: "Solo · 2026",
+    role: "Solo Designer & Developer",
+    summary:
+      "A ground-up rebuild of a Vancouver boxing coach's website, where the main sections are timed rounds on a clock. I audited my own 2023 Webflow build, prototyped each open decision in code, and rebuilt the site in Astro.",
+    tags: ["Web Design", "Motion", "Frontend Development"],
+    image: {
+      src: strikewellHeroImage,
+      alt: "Strikewell homepage hero with the round clock in the top bar",
+    },
+    href: "/case-study/strikewell",
+    home: true,
+  },
   {
     slug: "formjo",
     type: "case-study",
@@ -135,13 +154,7 @@ export const work = [
     year: "2026",
     credit: "Solo · 2026",
     role: "Solo Designer & Developer",
-    tags: [
-      "Web Design",
-      "Branding",
-      "UI/UX",
-      "Local Business",
-      "Solo Project",
-    ],
+    tags: ["Web Design", "Branding", "UI/UX", "Local Business", "Solo Project"],
     image: {
       src: raincityHeroImage,
       alt: "Raincity Boxing website hero",
