@@ -330,6 +330,10 @@ const Boxer = ({ character = 'amateur', pose: p, ring = 0, impact = null, chance
     ...(has('heel') ? [`M${pt(heelMark)} q-8 -20 2 -38`, `M${pt([heelMark[0] - 16, heelMark[1] - 6])} q-5 -14 0 -26`] : []),
   ];
 
+  // A point 14 up the neck from its base, so the skin patch over the collar runs along the neck and never pokes past its outline.
+  const neckBase = [p.neck[0], p.neck[1] + 4], neckMid = mix(p.neck, p.head, 0.5);
+  const neckUp = mix(neckBase, neckMid, Math.min(1, 14 / Math.hypot(neckMid[0] - neckBase[0], neckMid[1] - neckBase[1])));
+
   const torso = (
     <g key="torso" transform={`translate(${p.neck[0]} ${p.neck[1]}) rotate(${r(lean)})`} {...line}>
       <path d={upper(L, R)} fill={c.cover === 'tank' ? c.top : c.skin} />
@@ -360,9 +364,10 @@ const Boxer = ({ character = 'amateur', pose: p, ring = 0, impact = null, chance
               </g>
             ))}
           </g>
-          {[torso, shorts]}
+          {/* The neck sits behind the top, so its outline stops at the collar; the patch carries the skin over the collar line into the neckline. */}
           {tube(`M${p.neck[0]} ${p.neck[1] + 4} L${r(mix(p.neck, p.head, 0.5)[0])} ${r(mix(p.neck, p.head, 0.5)[1])}`, c.limb * 1.05, c.skin, 'Neck')}
-          <path d={`M${p.neck[0]} ${p.neck[1] + 4} L${at(p.neck, 0, 9, lean).map(r).join(' ')}`} stroke={c.skin} strokeWidth={c.limb * 1.05} />
+          {[torso, shorts]}
+          <path d={`M${neckUp.map(r).join(' ')} L${neckBase.map(r).join(' ')}`} stroke={c.skin} strokeWidth={c.limb * 1.05} />
           {arm('l')}
           {arm('r')}
           {impact && <polygon points={burst(p.head[0] + (impact === 'left' ? -58 : 58), p.head[1] + 4, 9, 98, 46)} fill={accent} />}
