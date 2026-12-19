@@ -3,6 +3,7 @@ import koinSightHeroImage from "../assets/case-study_koin-sight_portfolio-dashbo
 import startSearchHeroImage from "../assets/case-study_start-search_portfolio-dashboard_thumb.webp";
 import raincityHeroImage from "../assets/case-study_raincity-boxing-hero_thumb.webp";
 import strikewellHeroImage from "../assets/strikewell/hero-thumb.webp";
+import sparringThumb from "../assets/sparring/thumb.webp";
 
 /**
  * Single source of truth for everything listed on /work (and the case study
@@ -36,6 +37,8 @@ import strikewellHeroImage from "../assets/strikewell/hero-thumb.webp";
  *   tagline   string. Short mono label used on case study cards.
  *   home      boolean. Show on the home page "Selected work" cards (any type
  *             with an href and tagline).
+ *   cta       string. The link text on home page cards; defaults to
+ *             "Read case study".
  *
  * A type's section and filter chip appear automatically once it has an entry.
  */
@@ -120,6 +123,26 @@ export const work = [
       live: "https://koinsight-tracker.netlify.app/",
       repo: "https://github.com/ericistan/KoinSight-Tracker",
     },
+    home: true,
+  },
+  {
+    slug: "sparring-partner",
+    type: "side-quest",
+    kind: "Game",
+    tagline: "Browser Boxing Game",
+    title: "Sparring Partner",
+    year: "2026",
+    credit: "Solo · 2026",
+    role: "Solo Designer & Developer",
+    summary:
+      "A first-person boxing game where you read his tell, slip or block, then counter. The fighter, gloves, ring and lighting are drawn and rigged in Rive, and it plays with a keyboard or on a phone.",
+    tags: ["Rive", "Game Design", "Motion"],
+    image: {
+      src: sparringThumb,
+      alt: "A cartoon boxer in a lit ring winding up a punch, with the prompt Slip right",
+    },
+    href: "/playground/sparring-partner",
+    cta: "Play it",
     home: true,
   },
   {

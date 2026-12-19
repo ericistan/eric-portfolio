@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { firstSentence, work } from "../../data/work";
 
 // One link per row. Hover and keyboard focus share the same state: mint top
-// rule, "Read case study" turns mint and its chevron nudges 4px, thumbnail
+// rule, the link text ("Read case study", or the entry's cta) turns mint and its chevron nudges 4px, thumbnail
 // goes from 85% to full opacity.
 // Reduced motion keeps the colour changes and drops the arrow nudge.
 const WorkRow = ({ study }) => {
@@ -13,7 +13,7 @@ const WorkRow = ({ study }) => {
     <li>
       <Link
         to={study.href}
-        aria-label={`${study.heading}: read case study`}
+        aria-label={`${study.heading}: ${study.cta.toLowerCase()}`}
         className="group grid grid-cols-1 gap-6 border-t border-rule py-8 transition-colors hover:border-mint focus-visible:border-mint focus-visible:outline-none md:grid-cols-[1fr_300px] md:gap-x-8 md:py-10 lg:gap-x-12"
       >
         <div className="flex flex-col">
@@ -27,7 +27,7 @@ const WorkRow = ({ study }) => {
               aria-hidden="true"
               className="label-mono inline-flex items-center gap-1 text-text-primary transition-colors group-hover:text-mint group-focus-visible:text-mint"
             >
-              Read case study
+              {study.cta}
               <RxChevronRight className="size-4 transition-transform group-hover:translate-x-1 group-focus-visible:translate-x-1 motion-reduce:translate-x-0!" />
             </span>
           </div>
@@ -91,6 +91,7 @@ export const CaseStudySectionDefaults = {
       credit: item.credit ?? item.year,
       href: item.href,
       image: item.image,
+      cta: item.cta ?? "Read case study",
     })),
 };
 
