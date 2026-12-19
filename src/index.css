@@ -121,6 +121,12 @@ h6 {
     display: contents;
   }
 
+  /* The LivingHatch canvas behind the frame has taken over the hatch. */
+  &[data-living] {
+    background-image: none;
+    background-color: transparent;
+  }
+
   & > main > *,
   & > footer {
     width: 100%;
