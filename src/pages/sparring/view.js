@@ -102,6 +102,8 @@ const shuffle = (pose, time, amount) => {
 // below the tape strips, so the board sits between them.
 export const BOARD = { drop: 16, h: 88 };
 const rigTop = (half) => 450 - half.h + (half.w < 400 ? 96 : 6);
+// Share of your duck the rig hangs lower by, so it rises less than he does and the clock stays on screen.
+const RIG_HOLD = 0.75;
 
 // half: how much of the 1440 x 900 ring the screen shows, from its centre.
 // Step back far enough that the dots over his head clear the scoreboard and,
@@ -186,13 +188,13 @@ export const updateView = (v, f, dt, { half, reduced, intro = false }) => {
   const lean = f.slip?.age < 0.5 ? f.slip.kind : f.phase === "open" ? f.opening.by : null;
   const side = lean === "slipLeft" ? 1 : lean === "slipRight" ? -1 : 0;
   v.zoom = zoomFor(half);
-  v.rig = FEET[1] + (rigTop(half) - FEET[1]) / v.zoom;
   const most = leanFor(half, v.zoom);
   v.camera.x = chase(v.camera.x, side * (reduced ? Math.max(30, most.x) : most.x), dt, 18);
   v.camera.rot = chase(v.camera.rot, reduced ? 0 : side * most.rot, dt, 18);
   // Elbows down is a duck: your eyes drop, so he and the hall rise in your view.
   const ducking = !f.result && !f.punching && f.holds.at(-1) === "elbows";
   v.camera.y = chase(v.camera.y, ducking ? -(small ? DUCK.small : DUCK.wide) : 0, dt, ducking ? 16 : 11);
+  v.rig = FEET[1] + (rigTop(half) - FEET[1] - RIG_HOLD * v.camera.y) / v.zoom;
 
   // The lamp closes in on a tell and swings gold onto him while he's open.
   const telling = f.phase === "tell" || f.phase === "throw";
@@ -258,7 +260,7 @@ const rotateAbout = (deg, [x, y]) => {
 };
 
 // Your head: the lean, the roll and the shake, applied to everything in the ring.
-// The 3D hall uses this too, so the fighter and the floor move as one.
+// The hall's camera (hallLens.js) uses this too, so the fighter and the floor move as one.
 export const headMatrix = ({ camera, offset }) =>
   compose(translate(camera.x + offset[0], (camera.y ?? 0) + offset[1]), rotateAbout(camera.rot, PIVOT));
 export const worldMatrix = (v) => compose(headMatrix(v), scaleAbout(v.zoom, FEET));

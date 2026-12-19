@@ -92,13 +92,16 @@ const App = () => {
   const location = useLocation();
   const outlet = useOutlet();
   const isCaseStudy = location.pathname.startsWith("/case-study/");
+  // The game covers the whole screen, so the nav under it would only be a
+  // row of links the Tab key reaches and nobody can see.
+  const isGame = location.pathname.startsWith("/playground/sparring-partner");
   const prefersReducedMotion = useSafeReducedMotion();
 
   return (
     <MotionConfig reducedMotion="user">
       {!prefersReducedMotion && <ReactLenis root options={LENIS_OPTIONS} />}
       <ScrollToTop />
-      <Navbar />
+      {!isGame && <Navbar />}
       <AnimatePresence mode="wait" initial={!prefersReducedMotion}>
         <motion.div
           key={location.pathname}

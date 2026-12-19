@@ -1,0 +1,11 @@
+Crowd recordings for Sparring Partner. All are CC0 1.0 (public domain) from
+Freesound, cut, looped and re-encoded for the game.
+
+crowd-bed.mp3      "R07-16-Medium-Sized Crowd at Boxing Event" by craigsmith
+                   https://freesound.org/people/craigsmith/sounds/486212
+crowd-roar.mp3     "R07-27-Sporting Event with Steady Cheers" by craigsmith
+                   https://freesound.org/people/craigsmith/sounds/486214
+crowd-ouch-1..3    "Crowd Ouch" (deleted user 2104797)
+                   https://freesound.org/people/deleted_user_2104797/sounds/324897
+crowd-cheer.mp3    "Crowd Cheer 7" by Krizin
+                   https://freesound.org/people/Krizin/sounds/651644

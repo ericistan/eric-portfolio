@@ -1,33 +1,36 @@
-// Every sound in the game, built from oscillators and noise with Web Audio. No
-// files. The voices take any audio context (a live one, or an offline one to
-// render and measure them) and an output node, and schedule themselves at a
-// given time. createSound() is the live side: one context, made on the first
-// tap of Start round, that listens to the fight each frame.
+// Every sound in the game. The bell, punches, breath and feet are built from
+// oscillators and noise with Web Audio; the crowd is recorded (see below). The
+// voices take any audio context (a live one, or an offline one to render and
+// measure them) and an output node, and schedule themselves at a given time.
+// createSound() is the live side: one context, made on the first tap of Start
+// round, that listens to the fight each frame.
 
 const VOLUME = 0.5;
 const KEY = "sparring-partner:sound";
 
-// Seeded noise, so every render of a voice is the same.
+// Seeded noise, so every render of a voice is the same. The sounds share one
+// two-second loop.
 const NOISE = new WeakMap();
-const noise = (ctx) => {
-  let buffer = NOISE.get(ctx);
-  if (buffer) return buffer;
-  buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+const noise = (ctx, seconds = 2) => {
+  const made = NOISE.get(ctx) ?? new Map();
+  NOISE.set(ctx, made);
+  if (made.has(seconds)) return made.get(seconds);
+  const buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * seconds), ctx.sampleRate);
   const data = buffer.getChannelData(0);
   let seed = 22695477;
   for (let i = 0; i < data.length; i += 1) {
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;
     data[i] = (seed / 0x3fffffff - 1) * 0.9;
   }
-  NOISE.set(ctx, buffer);
+  made.set(seconds, buffer);
   return buffer;
 };
 
-const noiseFrom = (ctx, at, length, offset = 0) => {
+const noiseFrom = (ctx, at, length, offset = 0, seconds = 2) => {
   const source = ctx.createBufferSource();
-  source.buffer = noise(ctx);
+  source.buffer = noise(ctx, seconds);
   source.loop = true;
-  source.start(at, offset % 2);
+  source.start(at, offset % seconds);
   if (length) source.stop(at + length + 0.02);
   return source;
 };
@@ -168,70 +171,95 @@ export const step = (ctx, out, at, { level = 0.7, side = 0 } = {}) => {
   return at + 0.1;
 };
 
-// The crowd: a bed of noise through two vowel-like bands (a crowd is many
-// voices saying "ah"), plus a low rumble, drifting slowly so it never loops
-// audibly. mood() moves it: hushed on a tell, a roar while he's open.
-// groan() is a falling "ohh" on its own layer, for a punch you take.
+// The crowd is the one thing here that is recorded: noise through filters
+// sounded like static. Two loops run the whole time, a boxing-hall crowd and a
+// steady cheer, and mood() sets how much of each you hear: hushed and dulled on
+// a tell, the cheer up while he's open. groan() is the room wincing at a heavy
+// punch you take clean, and cheer() is the shout when he goes down.
+// All of it is CC0 from Freesound (public/audio/sparring/CREDITS.txt).
 export const MOODS = {
-  quiet: { level: 0, bright: 0 },
-  murmur: { level: 0.16, bright: 0 },
-  hush: { level: 0.07, bright: 0 },
-  roar: { level: 0.42, bright: 1 },
-  cheer: { level: 0.55, bright: 1 },
-  warm: { level: 0.3, bright: 0.6 },
-  low: { level: 0.12, bright: 0 },
+  quiet: { bed: 0, roar: 0, tone: 7000 },
+  murmur: { bed: 0.5, roar: 0, tone: 7000 },
+  hush: { bed: 0.2, roar: 0, tone: 1500 },
+  roar: { bed: 0.55, roar: 0.5, tone: 7000 },
+  cheer: { bed: 0.55, roar: 0.75, tone: 7000 },
+  warm: { bed: 0.5, roar: 0.3, tone: 7000 },
+  low: { bed: 0.32, roar: 0, tone: 4000 },
 };
 
-export const crowd = (ctx, out, at = ctx.currentTime) => {
-  const bed = gain(ctx);
-  const source = noiseFrom(ctx, at, 0);
-  // Each band flutters at its own speaking pace, which turns hiss into chatter.
-  const vowels = [
-    [430, 1.4, 0.8, 3.3],
-    [760, 1.6, 0.7, 4.7],
-    [1180, 1.8, 0.45, 6.1],
-  ].map(([frequency, Q, level, pace]) => {
-    const band = filter(ctx, "bandpass", frequency, Q);
-    const voice = gain(ctx, level);
-    chain(source, band, voice, bed);
-    const flutter = new OscillatorNode(ctx, { frequency: pace });
-    chain(flutter, gain(ctx, level * 0.4), voice.gain);
-    flutter.start(at);
-    return { band, frequency };
-  });
-  const rumble = filter(ctx, "lowpass", 220);
-  chain(source, rumble, gain(ctx, 0.5), bed);
-  const air = gain(ctx);
-  chain(source, filter(ctx, "highpass", 2400), air, bed);
+const CROWD_FILES = { bed: "crowd-bed", roar: "crowd-roar", cheer: "crowd-cheer", ouch1: "crowd-ouch-1", ouch2: "crowd-ouch-2", ouch3: "crowd-ouch-3" };
+// Each loop file carries this much of itself again on either side, so the loop
+// points sit in unbroken sound however much silence the MP3 decoder adds.
+const LOOP_PAD = 0.25;
 
-  // Two slow, unrelated drifts on the level, so it swells and settles like a room.
-  const drift = gain(ctx, 1);
-  chain(bed, drift, out);
-  for (const [rate, depth] of [[0.11, 0.12], [0.29, 0.07]]) {
-    const lfo = new OscillatorNode(ctx, { frequency: rate });
-    chain(lfo, gain(ctx, depth), drift.gain);
-    lfo.start(at);
+// A gain that moves from wherever it is right now, even halfway through an
+// earlier move, so starting over never jumps (a jump is a click).
+const holdAt = (param, when) => {
+  if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(when);
+  else {
+    param.cancelScheduledValues(when);
+    param.setValueAtTime(param.value, when);
   }
+};
 
-  const groanBand = filter(ctx, "bandpass", 600, 2.2);
-  const groanLevel = gain(ctx);
-  chain(source, groanBand, groanLevel, out);
+// Fetch and decode the recordings. Rejects if any is missing: the game then
+// plays without a crowd.
+export const loadCrowd = async (ctx, base = "/audio/sparring/") => {
+  const names = Object.keys(CROWD_FILES);
+  const buffers = await Promise.all(
+    names.map(async (name) => {
+      const response = await fetch(`${base}${CROWD_FILES[name]}.mp3`);
+      if (!response.ok) throw new Error(`crowd sound ${name}: ${response.status}`);
+      const bytes = await response.arrayBuffer();
+      return new Promise((resolve, reject) => ctx.decodeAudioData(bytes, resolve, reject));
+    }),
+  );
+  return Object.fromEntries(names.map((name, i) => [name, buffers[i]]));
+};
+
+const NO_CROWD = { mood: () => {}, groan: () => {}, cheer: () => {}, hush: () => {} };
+
+export const crowd = (ctx, out, sounds, at = ctx.currentTime) => {
+  const looped = (buffer, to) => {
+    const source = new AudioBufferSourceNode(ctx, { buffer, loop: true, loopStart: LOOP_PAD, loopEnd: buffer.duration - LOOP_PAD });
+    const level = gain(ctx);
+    chain(source, level, to);
+    source.start(at, LOOP_PAD);
+    return level;
+  };
+  const tone = filter(ctx, "lowpass", MOODS.quiet.tone);
+  tone.connect(out);
+  const bed = looped(sounds.bed, tone);
+  const roar = looped(sounds.roar, out);
+  // One-off reactions, each on its own gain so hush() can fade whatever is still sounding.
+  const sounding = new Set();
+  const once = (buffer, when, level, rate = 1) => {
+    const source = new AudioBufferSourceNode(ctx, { buffer, playbackRate: rate });
+    const shot = gain(ctx, level);
+    chain(source, shot, out);
+    sounding.add(shot);
+    source.onended = () => sounding.delete(shot);
+    source.start(when);
+  };
+  const ouches = [sounds.ouch1, sounds.ouch2, sounds.ouch3];
+  let next = 0;
 
   return {
     mood: (name, when = ctx.currentTime, pace = 0.25) => {
-      const { level, bright } = MOODS[name];
-      bed.gain.setTargetAtTime(level, when, pace);
-      air.gain.setTargetAtTime(bright * 0.12, when, pace);
-      for (const v of vowels) v.band.frequency.setTargetAtTime(v.frequency * (1 + 0.3 * bright), when, pace);
+      const to = MOODS[name];
+      bed.gain.setTargetAtTime(to.bed, when, pace);
+      roar.gain.setTargetAtTime(to.roar, when, pace);
+      tone.frequency.setTargetAtTime(to.tone, when, pace);
     },
+    // A different take each time, a little higher or lower, so two in a row are not the same sound.
     groan: (when = ctx.currentTime, level = 0.5) => {
-      groanBand.frequency.cancelScheduledValues(when);
-      groanBand.frequency.setValueAtTime(720, when);
-      groanBand.frequency.exponentialRampToValueAtTime(330, when + 0.8);
-      groanLevel.gain.cancelScheduledValues(when);
-      groanLevel.gain.setValueAtTime(0, when);
-      groanLevel.gain.linearRampToValueAtTime(level, when + 0.12);
-      groanLevel.gain.linearRampToValueAtTime(0, when + 0.9);
+      once(ouches[next % ouches.length], when, level * 1.3, 0.94 + 0.04 * (next % 4));
+      next += 1;
+    },
+    cheer: (when = ctx.currentTime, level = 0.7) => once(sounds.cheer, when, level),
+    // Leaving the fight: a cheer still ringing dies with the room.
+    hush: (when = ctx.currentTime) => {
+      for (const shot of sounding) shot.gain.setTargetAtTime(0, when, 0.12);
     },
   };
 };
@@ -260,11 +288,15 @@ export const soundIsOff = readOff;
 const breathGap = (me) => 0.9 + 2.3 * (me / 100);
 const breathLevel = (me) => 0.02 + 0.13 * (1 - me / 100) ** 1.5;
 const STEP_GAP = 0.24; // his shuffle lands a foot about this often
+// Seconds to fade the whole mix out before the context sleeps, and back in as
+// it wakes: stopping or starting mid-waveform clicks.
+const FADE = 0.06;
 
 export const createSound = () => {
   let ctx = null;
-  let master = null;
-  let room = null;
+  let mix = null;
+  let room = NO_CROWD;
+  let sleeping = 0;
   let off = false;
   let held = false;
   let mood = null;
@@ -275,17 +307,29 @@ export const createSound = () => {
   let counted = {};
 
   const live = () => ctx?.state === "running" && !off && !held;
-  const settle = () => {
-    if (!ctx) return;
-    const want = !off && !held && !document.hidden;
-    if (want && ctx.state === "suspended") ctx.resume().catch(() => {});
-    if (!want && ctx.state === "running") ctx.suspend().catch(() => {});
+  const fade = (to) => {
+    holdAt(mix.gain, ctx.currentTime);
+    mix.gain.linearRampToValueAtTime(to, ctx.currentTime + FADE);
   };
-  const hidden = () => settle();
+  // Wake or sleep the context to match. iOS also leaves it "interrupted" after a
+  // call or the lock screen, and only lets it resume inside a tap, so every tap
+  // and key press calls this too.
+  const settle = () => {
+    if (!ctx || ctx.state === "closed") return;
+    const want = !off && !held && !document.hidden;
+    clearTimeout(sleeping);
+    if (want) {
+      if (ctx.state !== "running") ctx.resume().catch(() => {});
+      fade(1);
+    } else if (ctx.state === "running") {
+      fade(0);
+      sleeping = setTimeout(() => ctx?.state === "running" && ctx.suspend().catch(() => {}), FADE * 1000 + 40);
+    }
+  };
 
   const play = (type, voice, ...args) => {
     counted[type] = (counted[type] ?? 0) + 1;
-    voice(ctx, master, ctx.currentTime, ...args);
+    voice(ctx, mix, ctx.currentTime, ...args);
   };
   const setMood = (name) => {
     if (name === mood) return;
@@ -302,9 +346,20 @@ export const createSound = () => {
       if (!Context) return;
       try {
         ctx = new Context({ latencyHint: "interactive" });
-        master = createMaster(ctx);
-        room = crowd(ctx, master);
-        document.addEventListener("visibilitychange", hidden);
+        mix = gain(ctx);
+        mix.connect(createMaster(ctx));
+        // The crowd arrives when its recordings have loaded, in whatever mood the fight is in by then.
+        const made = ctx;
+        loadCrowd(ctx)
+          .then((sounds) => {
+            if (ctx !== made || ctx.state === "closed") return;
+            room = crowd(ctx, mix, sounds);
+            if (mood) room.mood(mood);
+          })
+          .catch((error) => import.meta.env.DEV && console.warn(error));
+        document.addEventListener("visibilitychange", settle);
+        window.addEventListener("pointerup", settle);
+        window.addEventListener("keydown", settle);
         if (import.meta.env.DEV) window.__sound = { ctx: () => ctx, counted: () => counted };
         settle();
       } catch {
@@ -321,7 +376,10 @@ export const createSound = () => {
       held = next;
       settle();
     },
-    mood: (name) => room && setMood(name),
+    mood: (name) => {
+      if (name === "quiet") room.hush();
+      setMood(name);
+    },
     bell: (triple) => live() && play(triple ? "bells" : "bell", triple ? bells : bell),
     // Once a frame. scene: { intro, corner } from the fight's own clock.
     frame: (f, dt, { intro = false, corner = false } = {}) => {
@@ -332,12 +390,14 @@ export const createSound = () => {
         else if (e.type === "guarded") play("thud", thud, { weight: "light", guard: true });
         else if (e.type === "hurt") {
           play("thud", thud, { weight: weightOf(e.attack.punch), guard: e.half });
-          room.groan(ctx.currentTime, e.half ? 0.3 : 0.55);
+          // The room only winces at the big ones: a hook or an uppercut you took clean.
+          if (!e.half && HEAVY.includes(e.attack.punch)) room.groan(ctx.currentTime, 0.55);
         } else if (e.type === "land") play("thud", thud, { weight: e.lucky ? "light" : f.punching?.type === "jab" ? "medium" : "heavy" });
         else if (e.type === "dodged") play("whoosh", whoosh, { side: e.hand === "left" ? -1 : 1, level: 0.3, length: 0.22 });
         else if (e.type === "over") {
           play("bells", bells);
           if (e.result === "beaten") room.groan(ctx.currentTime, 0.6);
+          else if (e.result === "down") room.cheer();
         }
       }
       // Punching too early with him standing there: he covers up and it lands on his gloves.
@@ -371,9 +431,13 @@ export const createSound = () => {
       }
     },
     dispose: () => {
-      document.removeEventListener("visibilitychange", hidden);
+      clearTimeout(sleeping);
+      document.removeEventListener("visibilitychange", settle);
+      window.removeEventListener("pointerup", settle);
+      window.removeEventListener("keydown", settle);
       ctx?.close().catch(() => {});
       ctx = null;
+      room = NO_CROWD;
     },
   };
 };
