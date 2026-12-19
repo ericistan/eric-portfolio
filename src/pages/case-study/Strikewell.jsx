@@ -11,6 +11,14 @@ import {
   CalendarBlank,
   IdentificationBadge,
 } from "@phosphor-icons/react";
+import {
+  SiAstro,
+  SiTypescript,
+  SiCss,
+  SiCaldotcom,
+  SiNetlify,
+  SiClaude,
+} from "react-icons/si";
 import CaseStudyLayout from "../../components/CaseStudyLayout.jsx";
 import CaseStudyImage from "../../components/CaseStudyImage.jsx";
 import CaseStudyVideo from "../../components/CaseStudyVideo.jsx";
@@ -23,19 +31,13 @@ import motionVideo from "../../assets/strikewell/motion.mp4";
 import motionPoster from "../../assets/strikewell/motion-poster.webp";
 import entranceVideo from "../../assets/strikewell/entrance.mp4";
 import entrancePoster from "../../assets/strikewell/entrance-poster.webp";
-import menuVideo from "../../assets/strikewell/menu.mp4";
-import menuPoster from "../../assets/strikewell/menu-poster.webp";
 import stageVideo from "../../assets/strikewell/stage.mp4";
 import stagePoster from "../../assets/strikewell/stage-poster.webp";
 import cityVideo from "../../assets/strikewell/city.mp4";
 import cityPoster from "../../assets/strikewell/city-poster.webp";
 import paperAudit from "../../assets/strikewell/paper-audit.webp";
 import paperColour from "../../assets/strikewell/paper-colour.webp";
-import paperType from "../../assets/strikewell/paper-type.webp";
 import paperTypeCompare from "../../assets/strikewell/paper-type-t1-t4.webp";
-import paperStructure from "../../assets/strikewell/paper-structure.webp";
-import paperProofVariants from "../../assets/strikewell/paper-proof-variants.webp";
-import cityCobrand from "../../assets/strikewell/city-cobrand.webp";
 import thenDesktop from "../../assets/strikewell/then-desktop.webp";
 import nowDesktop from "../../assets/strikewell/now-desktop.webp";
 import thenMobile from "../../assets/strikewell/then-mobile.webp";
@@ -125,6 +127,33 @@ const builtItems = [
   },
 ];
 
+const techStack = [
+  {
+    label: "Astro",
+    icon: <SiAstro className="size-10" style={{ color: "#FF5D01" }} />,
+  },
+  {
+    label: "TypeScript",
+    icon: <SiTypescript className="size-10" style={{ color: "#3178C6" }} />,
+  },
+  {
+    label: "CSS",
+    icon: <SiCss className="size-10" style={{ color: "#663399" }} />,
+  },
+  {
+    label: "Cal.com",
+    icon: <SiCaldotcom className="size-10" style={{ color: "#FFFFFF" }} />,
+  },
+  {
+    label: "Netlify",
+    icon: <SiNetlify className="size-10" style={{ color: "#00C7B7" }} />,
+  },
+  {
+    label: "Claude Code",
+    icon: <SiClaude className="size-10" style={{ color: "#D97757" }} />,
+  },
+];
+
 // Two images side by side, each with a mono label above it.
 const Pair = ({ items, className = "sm:grid-cols-2" }) => (
   <div className={`my-8! grid grid-cols-1 gap-4 md:my-10! ${className}`}>
@@ -161,13 +190,16 @@ const sections = [
           rebuilt the site in Webflow. That version is still live.
         </p>
         <p>
-          Since then I've got better at design and at building. I'd also been
-          holding onto ideas for this site, like a clock that runs as you
-          scroll. In December 2026 I started again from an empty file.
+          Strikewell has no venue of its own. Henry and Meghan Zafaralla coach
+          at community centres and partner venues across the city. The site has
+          one job: send each visitor to the right path, whether that's 1-on-1
+          coaching, a small group or a City of Vancouver class.
         </p>
         <p>
-          Nobody asked for this rebuild. It isn't a paid brief. I chose to do it
-          for a real client, with a real business behind it.
+          Since 2023 I've got better at design and at building, and I'd been
+          holding onto ideas for this site. In December 2026 I started again
+          from an empty file. Nobody asked for it and it isn't a paid brief. I
+          chose to do it for a real client, with a real business behind it.
         </p>
       </>
     ),
@@ -179,15 +211,14 @@ const sections = [
       <>
         <p>I started by taking apart my own site.</p>
         <p>
-          Before designing anything, I captured the live homepage and marked up
-          what was wrong with it in Paper, the design tool I used for this
-          project. Most of these were my own decisions from 2023.
+          Before designing anything, I marked up the live homepage in Paper, the
+          design tool I used for this project. Most of these were my own
+          decisions from 2023.
         </p>
         <ul>
           <li>
-            <strong>The hero shows the name and hides the offer.</strong> A
-            ghosted wordmark over a dimmed photo. No headline, no location and
-            no call to action above the fold.
+            <strong>The hero shows the name and hides the offer.</strong> No
+            headline, no location and no call to action above the fold.
           </li>
           <li>
             <strong>Three calls to action, no stated next step.</strong> A
@@ -206,23 +237,11 @@ const sections = [
             <strong>Motion without a job.</strong> 62 Webflow interactions, with
             30 elements starting at opacity 0.
           </li>
-          <li>
-            <strong>Loose ends.</strong> Two price tables that disagree, two H1s
-            on the home page, and leftover lorem ipsum.
-          </li>
         </ul>
         <CaseStudyImage
           src={paperAudit}
           alt="Paper board titled Homepage teardown: the old Strikewell homepage with eleven numbered problems annotated beside it"
         />
-        <h3>What the business needs</h3>
-        <p>
-          Strikewell has no venue of its own. Henry and Meghan Zafaralla coach
-          at community centres and partner venues across the city. City of
-          Vancouver classes needed more room on the site. 1-on-1 coaching is the
-          part Henry wants to grow. The site has to send each visitor down the
-          right path.
-        </p>
       </>
     ),
   },
@@ -233,14 +252,11 @@ const sections = [
       <>
         <p>Every page is a fight.</p>
         <p>
-          My first high-fidelity homepage was calm and editorial. The design
-          system I'd written even cut scroll reveals and count-ups. It was tidy
-          and it had no pulse, so I threw it out.
-        </p>
-        <p>
-          I built three motion directions as one page with a picker. Round by
-          Round framed the page as a timed fight. Impact was a kinetic type
-          poster. Under the Lights used a spotlight and captions.
+          My first high-fidelity homepage was calm and editorial. It was tidy
+          and it had no pulse, so I threw it out. I built three motion
+          directions as one page with a picker. Round by Round framed the page
+          as a timed fight. Impact was a kinetic type poster. Under the Lights
+          used a spotlight and captions.
         </p>
         <CaseStudyVideo
           src={motionVideo}
@@ -249,44 +265,25 @@ const sections = [
           caption="Three directions, one prototype page. I clicked through them and scrolled each one."
         />
         <p>
-          I didn't pick one direction. I picked parts of each. The
-          black-and-white photo, the rise motion and the fight clock came from
-          Round by Round. The list of training paths that reacts to hover came
-          from Impact. Its punch marquee became a simpler scrolling band of
-          keywords.
+          I picked parts of each. The black-and-white photo, the rise motion and
+          the fight clock came from Round by Round. The list of training paths
+          that reacts to hover came from Impact. I cut a full-screen bell wipe
+          because it stopped the scroll, and a cursor spotlight because it hid
+          the offer.
         </p>
-        <h3>What I cut</h3>
-        <ul>
-          <li>
-            <strong>A full-screen ROUND 2 bell wipe.</strong> It stopped the
-            scroll. The clock in the bar keeps the round idea without getting in
-            the way.
-          </li>
-          <li>
-            <strong>A frame-scrubbed first round.</strong> It needs real footage
-            converted to image sequences, and a long pinned section is fragile
-            on mobile.
-          </li>
-          <li>
-            <strong>A cursor spotlight hero.</strong> It was the most expensive
-            effect and it hid the offer.
-          </li>
-          <li>
-            <strong>A pinned video and a captioned section with Henry.</strong>{" "}
-            Both came from Under the Lights. I planned to keep them and cut them
-            during the build.
-          </li>
-          <li>
-            <strong>Opt-in sound.</strong> Dropped for now.
-          </li>
-        </ul>
+        <p>
+          Two ideas came back after the first build. The slit that opens into a
+          photo, from Under the Lights, now sits under the private training
+          hero. The scroll-scrubbed combo from Round by Round runs on the group
+          training page. Both use still photos where the prototypes planned
+          video.
+        </p>
         <h3>The round clock</h3>
         <p>
           The main sections of a page are its rounds. Each one gets a 3:00
-          countdown, scaled to its own scroll height. A long section and a short
-          one both take three minutes on the clock. In the gap between rounds it
-          reads REST and counts down 1:00. After the last round it reads FINAL
-          BELL.
+          countdown, scaled to its own scroll height, so a long section and a
+          short one both take three minutes. Between rounds it reads REST and
+          counts down 1:00. After the last round it reads FINAL BELL.
         </p>
         <CaseStudyVideo
           src={clockVideo}
@@ -294,17 +291,11 @@ const sections = [
           label="The Strikewell homepage scrolled from top to bottom while the round clock in the top bar counts down, rests and ends on FINAL BELL"
           caption="One scroll from top to bottom. Watch the clock in the top bar."
         />
-        <ul>
-          <li>The home page has five rounds. The booking page has two.</li>
-          <li>
-            The clock reads scroll position, so it still works with reduced
-            motion turned on.
-          </li>
-          <li>
-            Below 768px the clock is hidden. On a phone it covered content.
-          </li>
-          <li>The red dot is the only red left on the site.</li>
-        </ul>
+        <p>
+          The clock reads scroll position, so it still works with reduced motion
+          turned on. Below 768px it's hidden, because on a phone it covered
+          content.
+        </p>
       </>
     ),
   },
@@ -317,9 +308,9 @@ const sections = [
         <h3>Colour</h3>
         <p>
           The old site already used a red and a blue. In a ring those are the
-          two corners, so I gave each one a job: red acts, blue places. During
-          the build blue became the primary colour. Red was cut down to one
-          thing, the live dot in the clock.
+          two corners, so I gave each one a job. During the build blue became
+          the primary colour, and red was cut down to one thing: the live dot in
+          the clock.
         </p>
         <CaseStudyImage
           src={paperColour}
@@ -329,41 +320,66 @@ const sections = [
         <p>
           Henry already holds a Helvetica Now licence. I tested it against
           Bricolage Grotesque in the hero, by day and by night, and kept
-          Helvetica Now.
+          Helvetica Now. The licence has no Condensed cut, so the condensed
+          headlines are Display Black squashed to 79% width with{" "}
+          <code>scaleX</code>. It's a workaround.
         </p>
         <CaseStudyImage
           src={paperTypeCompare}
           alt="Four hero studies comparing Helvetica Now and Bricolage Grotesque in light and dark themes"
         />
-        <p>
-          The licence has no Condensed cut. The condensed headlines are Display
-          Black squashed to 79% width with <code>scaleX</code>. It's a
-          workaround.
-        </p>
-        <CaseStudyImage
-          src={paperType}
-          alt="Design system page titled One family, two stances, showing the full type scale"
-        />
-        <h3>One theme</h3>
-        <p>
-          The first plan switched between a day and a night theme by the
-          visitor's local time. You can still see the toggle in the studies
-          above. I dropped it once I approved the dark landing page as the
-          source of truth for code.
-        </p>
-        <h3>Motion and structure</h3>
+        <h3>Motion</h3>
         <p>
           Entrances share one easing token,{" "}
-          <code>cubic-bezier(0.23, 1, 0.32, 1)</code>. Pills use a second one
-          with a small overshoot. Headings below the fold rise from behind their
-          baseline once, over 900ms. Under <code>prefers-reduced-motion</code>{" "}
-          the entrances become a plain fade and the rest is skipped. Hover
-          effects only run on devices that actually hover.
+          <code>cubic-bezier(0.23, 1, 0.32, 1)</code>, and headings below the
+          fold rise from behind their baseline once. Under{" "}
+          <code>prefers-reduced-motion</code> the entrances become a plain fade
+          and the rest is skipped.
         </p>
-        <CaseStudyImage
-          src={paperStructure}
-          alt="Design system page titled Square corners, no tricks, showing the spacing scale and 12-column grid"
-        />
+      </>
+    ),
+  },
+  {
+    id: "stack",
+    label: "The stack",
+    content: (
+      <>
+        <p>Static pages, plain CSS and a little script.</p>
+        <div className="flex flex-wrap gap-x-8 gap-y-6 py-2">
+          {techStack.map((tech) => (
+            <div key={tech.label} className="flex flex-col items-center gap-2">
+              {tech.icon}
+              <span className="text-sm text-text-primary/70">{tech.label}</span>
+            </div>
+          ))}
+        </div>
+        <ul>
+          <li>
+            <strong>Astro, with no framework on the page.</strong> Every page is
+            static HTML. The clock, the menu and the pinned sections are small
+            TypeScript scripts.
+          </li>
+          <li>
+            <strong>Plain CSS on tokens.</strong> Colour, type, spacing and
+            easing live in custom properties, written up in the Paper design
+            system first.
+          </li>
+          <li>
+            <strong>Cal.com and Netlify.</strong> The booking embed resizes with
+            its content and falls back to a plain iframe without JavaScript.
+            Netlify builds a preview of every pull request.
+          </li>
+          <li>
+            <strong>
+              Claude Code for the build, with me making the calls.
+            </strong>{" "}
+            I set the direction, wrote the briefs and picked every option,
+            including the ones in the prototype clips below. Claude Code built
+            the prototype pages and much of the production code from those
+            briefs, which is why I could try three wordmark entrances and four
+            City layouts. The commits carry its co-author line.
+          </li>
+        </ul>
       </>
     ),
   },
@@ -386,24 +402,8 @@ const sections = [
           caption="Current (no entrance), Combination, Impact, then Rise."
         />
         <p>
-          Combination raises each letter 38ms apart. Impact snaps in from a
-          blur. Rise shipped: the whole word comes up from behind its baseline
-          in 900ms. A shine clipped to the letters was added later. It sweeps
-          every five seconds.
-        </p>
-        <h3>The menu button</h3>
-        <CaseStudyVideo
-          src={menuVideo}
-          poster={menuPoster}
-          width={1920}
-          height={640}
-          label="A prototype switching the top bar menu button between four styles"
-          caption="Current, Icon + label, Icon button, then Outlined."
-        />
-        <p>
-          Outlined shipped. It's a real button with a hairline border, the same
-          44px height as the booking button beside it. On phones it collapses to
-          an icon.
+          Rise shipped: the whole word comes up from behind its baseline in
+          900ms. A shine clipped to the letters sweeps every five seconds.
         </p>
         <h3>Three steps, two photos and one vertical video</h3>
         <CaseStudyVideo
@@ -412,26 +412,12 @@ const sections = [
           label="A prototype switching the What you get section between four layouts, each scrolled through"
           caption="Current, Reveal, Full-bleed, then Pinned stage."
         />
-        <ul>
-          <li>
-            <strong>Current, stacked rows.</strong> The vertical video's frame
-            never matched the photos.
-          </li>
-          <li>
-            <strong>Reveal.</strong> The lowest risk. It left the ratio problem
-            and added less.
-          </li>
-          <li>
-            <strong>Full-bleed.</strong> The longest scroll, and the photos look
-            soft at half a screen.
-          </li>
-          <li>
-            <strong>Pinned stage, shipped.</strong> One 4:5 frame stays still
-            while the steps change beside it. Each new image wipes up in 500ms.
-            Below 1024px and under reduced motion it falls back to plain stacked
-            rows.
-          </li>
-        </ul>
+        <p>
+          In the old stacked rows the vertical video never matched the photos.
+          Pinned stage shipped: one 4:5 frame stays still while the steps change
+          beside it. Below 1024px and under reduced motion it falls back to
+          stacked rows.
+        </p>
         <h3>A City classes page with no timetable</h3>
         <CaseStudyVideo
           src={cityVideo}
@@ -441,74 +427,28 @@ const sections = [
         />
         <p>
           The City of Vancouver runs registration on ActiveNet. An earlier
-          version synced a timetable from it. That needed a build job, a saved
-          copy and a stale-data state, all to repeat what ActiveNet already
-          shows. Pathway repeated the same classes inside each step. Centres was
-          long and tied to one season's listings.
-        </p>
-        <p>
+          version synced a timetable from it, which meant a build job and a
+          stale-data state, all to repeat what ActiveNet already shows.
           Streamlined shipped. The page only shows facts that don't change by
           season, and every class button goes to ActiveNet.
         </p>
-        <h3>Six ways to show the testimonials</h3>
-        <p>
-          The old stepper showed one voice at a time. I drew six layouts in
-          Paper before building any of them. I prototyped the athlete story
-          split, with one featured story. The build shipped something simpler:
-          the stats, then every quote on a rail you can swipe or step through.
-        </p>
-        <CaseStudyImage
-          src={paperProofVariants}
-          alt="Six testimonial section layouts drawn in Paper, in light and dark versions"
-        />
       </>
     ),
   },
   {
-    id: "details",
-    label: "The details",
+    id: "booking",
+    label: "Booking",
     content: (
       <>
-        <p>Three smaller decisions that changed how the site works.</p>
-        <h3>Booking with context</h3>
         <p>
           On the Webflow site, booking was an email form. It drew spam, and the
-          real enquiries arrived with no context. The rebuild has two routes.
-          The main one is a free intro call booked on Cal.com. The other is an
-          Instagram DM, for people who'd rather message.
+          real enquiries arrived with no context.
         </p>
         <p>
-          I built a working mock of the flow first: pick a date, pick a time,
-          then answer a few questions about goals, experience and injuries. Then
-          I swapped in the real Cal.com embed. It resizes with its content and
-          falls back to a plain iframe without JavaScript.
+          The rebuild has two routes. The main one is a free intro call booked
+          on Cal.com, embedded in the page. The other is an Instagram DM, for
+          people who'd rather message.
         </p>
-        <h3>The City of Vancouver partnership</h3>
-        <p>
-          Classes at Hillcrest, Killarney and Kerrisdale community centres run
-          with the City of Vancouver. The hero on that page carries a co-branded
-          logo, so the partnership is clear before anyone reads a word.
-        </p>
-        <CaseStudyImage
-          src={cityCobrand}
-          alt="City classes page hero with the Strikewell and City of Vancouver logos side by side"
-        />
-        <h3>Mobile</h3>
-        <ul>
-          <li>
-            <strong>A photo strip you can take over.</strong> It drifts on its
-            own. On a touch screen a swipe takes control, and the drift resumes
-            2.5 seconds after you let go.
-          </li>
-          <li>
-            <strong>Testimonials that reflow.</strong> Container queries show
-            three cards, then two, then one.
-          </li>
-          <li>
-            <strong>44px tap targets.</strong> That includes the wordmark link,
-            which got extra padding to reach it.
-          </li>
-        </ul>
       </>
     ),
   },
@@ -562,26 +502,6 @@ const sections = [
     ),
   },
   {
-    id: "ai",
-    label: "How I used AI",
-    content: (
-      <>
-        <p>I used AI throughout, and I made the calls.</p>
-        <p>
-          I set the direction, wrote the briefs and picked every option in the
-          clips above. Claude Code built the prototype pages and much of the
-          production code from those briefs. That's why I could try three
-          wordmark entrances and four City layouts. The commits carry its
-          co-author line.
-        </p>
-        <p>
-          Paper held the audit, the design system and the wireframes for every
-          page, so I settled each decision there before writing code.
-        </p>
-      </>
-    ),
-  },
-  {
     id: "built",
     label: "What I built",
     content: (
@@ -598,30 +518,19 @@ const sections = [
         <p>It's built and it isn't live. There are no results to report yet.</p>
         <ul>
           <li>
-            <strong>Hosting.</strong> The Netlify config is written. The site
-            isn't connected yet.
+            <strong>Launch.</strong> strikewell.ca still points at the Webflow
+            site. The booking calendar uses a test event until Henry's Cal.com
+            account is set up.
           </li>
           <li>
-            <strong>Booking.</strong> The calendar points at a test event until
-            Henry's Cal.com account is set up.
-          </li>
-          <li>
-            <strong>Real devices.</strong> I checked it from 360px to 1440px,
+            <strong>Real devices.</strong> I checked it from 360px to 1440px
             with reduced motion and emulated touch. I haven't tested it on a
             real phone.
-          </li>
-          <li>
-            <strong>Legal.</strong> The privacy and terms pages need a review
-            before launch.
           </li>
           <li>
             <strong>Editing.</strong> Henry can't run a dev environment, so
             content editing has to happen in a browser. Sanity is the plan and
             it isn't built.
-          </li>
-          <li>
-            <strong>Handover.</strong> The accounts sit under my name for now
-            and move to Henry at launch.
           </li>
         </ul>
         <p>
