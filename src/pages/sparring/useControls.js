@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { press, release } from "./rules";
+import { TOUCH, createTouches, touchCancel, touchDown, touchMove, touchTick, touchUp } from "./touch";
 
 // Physical key positions, so WASD stays under the left hand on any layout.
 const KEYS = {
@@ -14,7 +15,6 @@ const KEYS = {
   KeyJ: "left",
   KeyK: "right",
 };
-const SWIPE = 28;
 
 export const useKeys = (fight, active, onPause) => {
   const pause = useRef(onPause);
@@ -46,20 +46,31 @@ export const useKeys = (fight, active, onPause) => {
   }, [fight, active]);
 };
 
-// Touch: each half of the screen is that hand. It punches while he is open and
-// blocks otherwise, both held is a high guard; a swipe slips, or tucks the elbows in. Mouse: left and right
-// click are the two fists.
+// Touch (touch.js): each half of the screen is that hand. A finger held still
+// blocks, a swipe slips or tucks the elbows in, a quick tap throws that fist.
+// Mouse: left and right click are the two fists.
 export const usePointer = (fight) => {
-  const touches = useRef(new Map());
-  const high = useRef(false);
+  const touches = useRef(null);
+  touches.current ??= createTouches();
+  const timers = useRef(new Set());
 
-  const syncHighGuard = () => {
-    const holds = [...touches.current.values()].map((t) => t.hold);
-    const both = holds.includes("blockLeft") && holds.includes("blockRight");
-    if (both === high.current) return;
-    high.current = both;
-    (both ? press : release)(fight.current, "highGuard");
+  const send = (actions) => {
+    for (const [kind, action] of actions) (kind === "press" ? press : release)(fight.current, action);
   };
+  const now = () => performance.now() / 1000;
+  const isOpen = () => fight.current.phase === "open";
+  // Check again once a finger could have been still for long enough.
+  const later = () => {
+    const id = setTimeout(() => {
+      timers.current.delete(id);
+      send(touchTick(touches.current, now()));
+    }, TOUCH.hold * 1000 + 5);
+    timers.current.add(id);
+  };
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach(clearTimeout);
+  }, []);
 
   const onPointerDown = (e) => {
     if (e.pointerType === "mouse") {
@@ -67,46 +78,31 @@ export const usePointer = (fight) => {
       if (e.button === 2) press(fight.current, "right");
       return;
     }
-    const left = e.clientX < window.innerWidth / 2;
-    if (fight.current.phase === "open") {
-      press(fight.current, left ? "left" : "right");
-      return;
-    }
     e.currentTarget.setPointerCapture(e.pointerId);
-    const hold = left ? "blockLeft" : "blockRight";
-    touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY, hold });
-    press(fight.current, hold);
-    syncHighGuard();
+    // The first finger of a fresh touch: forget any finger lifted while paused.
+    if (e.isPrimary) touches.current = createTouches();
+    const left = e.clientX < window.innerWidth / 2;
+    send(touchDown(touches.current, { id: e.pointerId, x: e.clientX, y: e.clientY, t: now(), left, open: isOpen() }));
+    later();
   };
 
   const onPointerMove = (e) => {
-    const touch = touches.current.get(e.pointerId);
-    if (!touch || touch.swiped) return;
-    const dx = e.clientX - touch.x;
-    const dy = e.clientY - touch.y;
-    if (Math.max(Math.abs(dx), dy) < SWIPE) return;
-    touch.swiped = true;
-    release(fight.current, touch.hold);
-    touch.hold = null;
-    syncHighGuard();
-    if (dy > Math.abs(dx)) {
-      touch.hold = "elbows";
-      press(fight.current, "elbows");
-    } else press(fight.current, dx < 0 ? "slipLeft" : "slipRight");
+    if (e.pointerType === "mouse") return;
+    send(touchMove(touches.current, { id: e.pointerId, x: e.clientX, y: e.clientY, t: now() }));
+    later();
   };
 
   const onPointerUp = (e) => {
-    const touch = touches.current.get(e.pointerId);
-    if (touch?.hold) release(fight.current, touch.hold);
-    touches.current.delete(e.pointerId);
-    syncHighGuard();
+    if (e.pointerType === "mouse") return;
+    send(touchTick(touches.current, now()));
+    send(touchUp(touches.current, { id: e.pointerId, t: now(), open: isOpen() }));
   };
 
   return {
     onPointerDown,
     onPointerMove,
     onPointerUp,
-    onPointerCancel: onPointerUp,
+    onPointerCancel: (e) => send(touchCancel(touches.current, { id: e.pointerId })),
     onContextMenu: (e) => e.preventDefault(),
   };
 };

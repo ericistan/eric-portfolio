@@ -5,11 +5,12 @@ import { useSafeReducedMotion } from "../../lib/useSafeReducedMotion";
 import Boxer from "./Boxer";
 import { coachSays } from "./coach";
 import Fight, { TORN } from "./Fight";
-import { loadHall } from "./ring3d/load";
 import { MODES, PUNCHES, attackKey } from "./rules";
 import POSES from "./poses";
+import { loadRive } from "./riveFile";
 import { createSound, soundIsOff } from "./sound";
 import SoundToggle from "./SoundToggle";
+import TitleHall from "./TitleHall";
 
 // The game's own boxing palette, kept off the rest of the site.
 const PALETTE = {
@@ -241,12 +242,11 @@ const SparringPartner = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Fetch the 3D hall while they read the title card, so the round starts in it.
+  // Fetch the Rive runtime and file while they read the title card, so the round starts in the hall.
   useEffect(() => {
-    if (reduced) return;
-    const id = (window.requestIdleCallback ?? setTimeout)(() => loadHall().catch(() => {}));
+    const id = (window.requestIdleCallback ?? setTimeout)(() => loadRive().catch(() => {}));
     return () => (window.cancelIdleCallback ?? clearTimeout)(id);
-  }, [reduced]);
+  }, []);
 
   const start = () => {
     sound.start();
@@ -275,21 +275,26 @@ const SparringPartner = () => {
           {result && <Corner result={result} onStart={start} settings={settings} off={off} onSound={toggleSound} />}
         </Fight>
       ) : (
-        <div className="mx-auto flex min-h-full max-w-260 flex-col gap-8 px-5 py-6 md:px-10 md:py-10">
-          <div className="flex items-center justify-between gap-4">
-            <Link to="/" className={`inline-flex min-h-11 items-center text-(--sp-muted) hover:text-(--sp-ink) ${FOCUS}`}>
-              Back to Eric’s site
-            </Link>
-            <SoundToggle off={off} onToggle={toggleSound} className="-mr-2" />
-          </div>
-          <div className="my-auto grid items-center gap-10 lg:grid-cols-[26rem_1fr] lg:gap-16">
-            <Card onStart={start} />
-            <div className="flex flex-col gap-8">
-              <HowTo touch={touch} all={mode === "all"} />
-              <Settings {...settings} />
+        <>
+          <TitleHall reduced={reduced} />
+          <div className="pointer-events-none fixed inset-0 bg-[linear-gradient(to_bottom,rgb(20_12_14/0.35),rgb(20_12_14/0.82)_55%)] lg:bg-[linear-gradient(to_right,rgb(20_12_14/0.2)_15%,rgb(20_12_14/0.86)_52%)]" />
+          <div className="relative mx-auto flex min-h-full max-w-260 flex-col gap-8 px-5 py-6 md:px-10 md:py-10">
+            <div className="flex items-center justify-between gap-4">
+              <Link to="/" className={`inline-flex min-h-11 items-center text-(--sp-muted) hover:text-(--sp-ink) ${FOCUS}`}>
+                Back to Eric’s site
+              </Link>
+              <SoundToggle off={off} onToggle={toggleSound} className="-mr-2" />
+            </div>
+            <div className="my-auto grid items-center gap-10 lg:grid-cols-[26rem_1fr] lg:gap-16">
+              <Card onStart={start} />
+              <div className="flex flex-col gap-8">
+                <HowTo touch={touch} all={mode === "all"} />
+                <Settings {...settings} />
+                <p className="text-sm text-(--sp-muted)">The painted crowd behind the ring is AI-generated. Everything else in the fight is drawn and rigged in Rive.</p>
+              </div>
             </div>
           </div>
-        </div>
+        </>
       )}
     </main>
   );

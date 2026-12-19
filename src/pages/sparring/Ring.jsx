@@ -125,7 +125,7 @@ Rig.displayName = "Rig";
 
 // Between rounds, on your stool: the ropes either side of your corner run in
 // close past you toward the far side. Wide at the screen edge, thin where they
-// meet the ring. A flat stand-in for the 3D hall's camera move.
+// meet the ring. A flat stand-in for the Rive hall's camera move.
 const STOOL_ROPES = [
   [170, 300, "var(--sp-red)"],
   [370, 360, "var(--sp-ink)"],

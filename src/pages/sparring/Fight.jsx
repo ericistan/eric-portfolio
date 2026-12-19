@@ -1,14 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Boxer from "./Boxer";
-import PlayerGlove from "./PlayerGlove";
+import { cameraFor } from "./hallLens";
+import PlayerGlove, { GloveShape } from "./PlayerGlove";
 import Ring from "./Ring";
-import Ring3D from "./Ring3D";
-import RiveBoxer from "./RiveBoxer";
-import RiveGloves from "./RiveGloves";
+import { rigMatrix } from "./riveHall";
+import RiveStage from "./RiveStage";
 import { PUNCHES, answersFor, countersFor, createFight, step } from "./rules";
 import SoundToggle from "./SoundToggle";
 import { useKeys, usePointer } from "./useControls";
-import { FIGHTER, createView, stampSpot, updateView, worldTransform } from "./view";
+import { BOARD, FIGHTER, createView, stampSpot, updateView, worldTransform } from "./view";
 
 const ANSWERS = {
   slipLeft: { key: "A", label: "Slip left", touch: "Swipe left" },
@@ -185,18 +185,21 @@ const Fight = ({ round, mode, tell, coach, reduced, touch, sound, off, onSound, 
   over.current = onOver;
   const [paused, setPaused] = useState(false);
   const [, draw] = useState(0);
-  // The 3D hall, when the browser can draw it and motion is welcome. ?ring=svg
-  // or ?ring=3d forces one. The SVG hall shows until the 3D one covers it.
-  const [deep, setDeep] = useState(false);
-  const [covered, setCovered] = useState(false);
-  useEffect(() => {
-    const forced = new URLSearchParams(window.location.search).get("ring");
-    setDeep(forced === "3d" || (forced !== "svg" && !reduced));
-  }, [reduced]);
-  // The Rive fighter unless ?fighter=svg. The SVG one shows until Rive has drawn, and if it fails.
+  // Where the DOM round card sits, for its Rive art (riveCard.js). Read after each render, a frame behind.
+  const cardEl = useRef(null);
+  const cardBox = useRef(null);
+  // The Rive fighter unless ?fighter=svg. The SVG one shows until the Rive stage has drawn, and if it fails.
   const [rive, setRive] = useState(false);
   const [riveDrawn, setRiveDrawn] = useState(false);
   useEffect(() => setRive(new URLSearchParams(window.location.search).get("fighter") !== "svg"), []);
+  // The Rive hall unless ?ring=svg. It shares the canvas with the Rive fighter,
+  // so an SVG fighter keeps the SVG hall. The SVG hall shows until Rive has drawn, and if it fails.
+  const [riveHall, setRiveHall] = useState(false);
+  const [hallDrawn, setHallDrawn] = useState(false);
+  useEffect(() => setRiveHall(new URLSearchParams(window.location.search).get("ring") !== "svg"), []);
+  // The lens (vignette, grade, grain) is Rive's once the stage draws; CSS until then.
+  const [lensDrawn, setLensDrawn] = useState(false);
+  const marks = useId();
   // Your gloves in Rive (RIVE_GLOVES, or ?gloves=rive) unless ?gloves=svg. The SVG ones show until Rive has drawn, and if it fails.
   const [riveGloves, setRiveGloves] = useState(false);
   const [glovesDrawn, setGlovesDrawn] = useState(false);
@@ -305,6 +308,11 @@ const Fight = ({ round, mode, tell, coach, reduced, touch, sound, off, onSound, 
     if (import.meta.env.DEV) window.__fight = fight;
   }, []);
   useEffect(() => sound.hold(paused), [sound, paused]);
+  useLayoutEffect(() => {
+    const el = cardEl.current;
+    // offset* ignore the card's own ease, so the art holds still under it.
+    cardBox.current = el && { cx: el.parentElement.offsetLeft + el.offsetLeft + el.offsetWidth / 2, cy: el.parentElement.offsetTop + el.offsetTop + el.offsetHeight / 2, w: el.offsetWidth };
+  });
   // Leaving the ring: the room goes quiet.
   useEffect(() => () => sound.mood("quiet"), [sound]);
 
@@ -336,6 +344,10 @@ const Fight = ({ round, mode, tell, coach, reduced, touch, sound, off, onSound, 
   // He walks back to his corner as the camera leaves; your gloves drop to your knees.
   const figure = Math.max(0, 1 - sc.corner * 2);
   const hall = { camera: v.camera, zoom: v.zoom, shake: v.offset, pan: v.pan, rig: v.rig, light: v.light, flash: v.flash, clock, reduced, round, corner, half: h };
+  const camera = v.drawn ? cameraFor(v, h, corner) : null;
+  const board = hallDrawn && camera ? rigMatrix(camera, v.rig) : null;
+  const staged = rive || riveGloves;
+  const cardAt = INTRO.length - sc.intro - sc.card;
   const fighter = (pose) => (
     <g transform={`translate(${FIGHTER.x + v.at} ${FIGHTER.y}) scale(${FIGHTER.scale})`}>
       <Boxer
@@ -354,74 +366,99 @@ const Fight = ({ round, mode, tell, coach, reduced, touch, sound, off, onSound, 
       <div ref={stage} {...(paused ? {} : pointer)} className="absolute inset-0 touch-none">
         {v.drawn && (
           <>
-            {!(deep && covered) && <Ring {...hall} />}
-            {deep && (
-              <Ring3D
-                {...hall}
-                at={v.at}
-                wobble={v.wobble}
-                time={v.time}
-                onShown={setCovered}
-                onFail={() => {
-                  setDeep(false);
-                  setCovered(false);
-                }}
-              />
+            {!hallDrawn && <Ring {...hall} />}
+            {!riveDrawn && (
+              <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden="true" style={{ opacity: figure, visibility: figure > 0 ? "visible" : "hidden" }}>
+                <g transform={worldTransform(v)}>
+                  {fighter(v.drawn)}
+                  {v.ghost > 0 && (
+                    <g opacity={v.ghost * 0.4} transform={`translate(${v.ghost * 34} ${-v.ghost * 10})`}>
+                      {fighter(v.drawn)}
+                    </g>
+                  )}
+                </g>
+              </svg>
             )}
-            <div className="absolute inset-0" style={{ opacity: figure, visibility: figure > 0 ? "visible" : "hidden" }}>
-            {rive && (
-              <RiveBoxer
+            {staged && (
+              <RiveStage
                 view={v}
+                fight={f}
                 half={h}
-                hold={paused || v.stop > 0}
+                camera={camera}
+                figure={figure}
                 reduced={reduced}
-                onReady={() => setRiveDrawn(true)}
+                hall={riveHall && rive}
+                fighter={rive}
+                gloves={riveGloves}
+                card={intro ? { t: cardAt, box: cardBox.current } : null}
+                onReady={() => {
+                  setRiveDrawn(rive);
+                  setGlovesDrawn(riveGloves);
+                  setHallDrawn(riveHall && rive);
+                  setLensDrawn(true);
+                }}
                 onFail={() => {
                   setRive(false);
                   setRiveDrawn(false);
+                  setRiveGloves(false);
+                  setGlovesDrawn(false);
+                  setRiveHall(false);
+                  setHallDrawn(false);
+                  setLensDrawn(false);
                 }}
               />
             )}
-            <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden="true">
-              <g transform={worldTransform(v)}>
-                {fighter(v.drawn)}
-                {v.ghost > 0 && (
-                  <g opacity={v.ghost * 0.4} transform={`translate(${v.ghost * 34} ${-v.ghost * 10})`}>
-                    {fighter(v.drawn)}
+            <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden="true" style={{ opacity: figure, visibility: figure > 0 ? "visible" : "hidden" }}>
+              {riveDrawn && (
+                <>
+                  {/* His marks belong to him: your Rive gloves, drawn on the canvas below, cover them. */}
+                  <mask id={marks} maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="6000" height="6000">
+                    <rect x="-2000" y="-2000" width="6000" height="6000" fill="white" />
+                    {glovesDrawn && (
+                      <>
+                        <GloveShape side="left" {...v.left} />
+                        <GloveShape side="right" {...v.right} />
+                      </>
+                    )}
+                  </mask>
+                  <g mask={`url(#${marks})`}>
+                    <g transform={worldTransform(v)}>{fighter(v.drawn)}</g>
                   </g>
-                )}
-              </g>
+                </>
+              )}
               {!glovesDrawn && (
                 <>
                   <PlayerGlove side="left" {...v.left} />
                   <PlayerGlove side="right" {...v.right} />
                 </>
               )}
-              {v.rush > 0 && <Rush amount={v.rush} side={f.slip.kind === "slipLeft" ? 1 : -1} half={h} />}
+              {!lensDrawn && v.rush > 0 && <Rush amount={v.rush} side={f.slip.kind === "slipLeft" ? 1 : -1} half={h} />}
             </svg>
-            {riveGloves && (
-              <RiveGloves
-                view={v}
-                fight={f}
-                half={h}
-                reduced={reduced}
-                onReady={() => setGlovesDrawn(true)}
-                onFail={() => {
-                  setRiveGloves(false);
-                  setGlovesDrawn(false);
-                }}
-              />
+            {board && (
+              <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
+                <g transform={`matrix(${board.join(" ")})`}>
+                  <text y={BOARD.drop + 31} textAnchor="middle" className="font-mono" fontSize="15" letterSpacing="0.2em" fill="var(--sp-muted)">
+                    ROUND {round}
+                  </text>
+                  <text y={BOARD.drop + 74} textAnchor="middle" className="font-heading tabular-nums" fontSize="50" fontWeight="700" fill="var(--sp-ink)">
+                    {clock}
+                  </text>
+                </g>
+              </svg>
             )}
-            </div>
           </>
         )}
       </div>
 
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,transparent_55%,rgb(20_12_14/0.6))]" />
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,transparent_30%,rgb(227_36_43/0.6))] will-change-[opacity]"
-        style={{ opacity: v.wash }}
-      />
+      {!lensDrawn && (
+        <>
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,transparent_55%,rgb(20_12_14/0.6))]" />
+          <div
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,transparent_30%,rgb(227_36_43/0.6))] will-change-[opacity]"
+            style={{ opacity: v.wash }}
+          />
+        </>
+      )}
       {f.result === "beaten" && <div className="pointer-events-none absolute inset-0 bg-(--sp-ground)" style={{ opacity: blinkAt(f.t) * (1 - corner) }} />}
 
       {spot && (
@@ -442,15 +479,16 @@ const Fight = ({ round, mode, tell, coach, reduced, touch, sound, off, onSound, 
       {intro && (
         <p role="status" className="pointer-events-none absolute inset-x-0 top-[34%] flex justify-center">
           <span
+            ref={cardEl}
             className="block border-4 border-(--sp-ground) bg-[#EFE8DC] px-8 py-2 font-heading text-5xl leading-none font-bold tracking-[0.04em] text-(--sp-ground) uppercase shadow-[0_4px_0_rgb(0_0_0/0.35)] will-change-transform md:px-12 md:py-3 md:text-7xl"
-            style={cardLook(INTRO.length - sc.intro - sc.card, reduced)}
+            style={cardLook(cardAt, reduced)}
           >
             Round {round}
           </span>
         </p>
       )}
 
-      <div inert={cornered} className={`transition-opacity duration-200 ease-out ${cornered ? "opacity-0" : ""}`}>
+      <div inert={cornered || paused} className={`transition-opacity duration-200 ease-out ${cornered ? "opacity-0" : ""}`}>
       <p role="timer" className="sr-only">{clock}</p>
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between px-4 pt-4 md:px-14 md:pt-[min(2.75rem,4dvh)]">
