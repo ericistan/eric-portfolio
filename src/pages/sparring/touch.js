@@ -7,14 +7,16 @@
 // A finger only becomes a block once it has been still for TOUCH.hold. His
 // fastest tell is 0.28 s and his glove lands 0.14 s after it, so a block has
 // to be down 0.42 s after the tell starts; a person needs about 0.25 s to see
-// it and touch, which leaves room for 0.12 s of waiting while keeping most
-// taps (well under 0.12 s) from ever blocking.
+// it and touch, which leaves room for 0.12 s of waiting. A real tap on glass
+// often lasts longer than that, so the guard may come up for a moment; if the
+// finger is gone again within TOUCH.flick it was a tap all the same, and the
+// fist is thrown. Only a finger that stays down is a block.
 export const TOUCH = {
   hold: 0.12, // seconds still before a finger blocks
   still: 12, // px a finger may wander and still count as still
   swipe: 28, // px to a swipe
   tap: 0.3, // seconds: a finger that never settled and lifts within this is a tap
-  flick: 0.25, // seconds: a block this short that ends while he's open throws the punch instead
+  flick: 0.25, // seconds: a finger down and up within this was a tap, even if the guard came up
 };
 
 export const createTouches = () => ({ fingers: new Map(), high: false });
@@ -72,15 +74,14 @@ export const touchTick = (s, t) => {
   return out.length ? syncHigh(s, out) : out;
 };
 
-// open: whether he's open as the finger lifts.
-export const touchUp = (s, { id, t, open }) => {
+export const touchUp = (s, { id, t }) => {
   const f = s.fingers.get(id);
   if (!f) return [];
   s.fingers.delete(id);
   const out = [];
   if (f.hold) out.push(["release", f.hold]);
   const tap = f.kind === "pending" && t - f.at <= TOUCH.tap;
-  const flick = f.kind === "block" && open && t - f.at <= TOUCH.flick;
+  const flick = f.kind === "block" && t - f.at <= TOUCH.flick;
   if (tap || flick) out.push(["press", fist(f.left)]);
   return syncHigh(s, out);
 };

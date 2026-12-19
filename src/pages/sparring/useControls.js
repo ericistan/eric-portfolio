@@ -95,7 +95,7 @@ export const usePointer = (fight) => {
   const onPointerUp = (e) => {
     if (e.pointerType === "mouse") return;
     send(touchTick(touches.current, now()));
-    send(touchUp(touches.current, { id: e.pointerId, t: now(), open: isOpen() }));
+    send(touchUp(touches.current, { id: e.pointerId, t: now() }));
   };
 
   return {

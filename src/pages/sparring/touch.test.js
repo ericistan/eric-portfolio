@@ -57,11 +57,18 @@ test("a finger landing while he's open punches straight away", () => {
   assert.deepEqual(touchUp(s, { id: 1, t: 0.05, open: true }), []);
 });
 
-test("a short block that ends while he's open throws the punch", () => {
+test("a slow tap that brought the guard up still throws the fist, open or not", () => {
   const s = createTouches();
   down(s, 0);
   touchTick(s, TOUCH.hold);
-  assert.deepEqual(touchUp(s, { id: 1, t: 0.18, open: true }), [["release", "blockLeft"], ["press", "left"]]);
+  assert.deepEqual(touchUp(s, { id: 1, t: 0.18 }), [["release", "blockLeft"], ["press", "left"]]);
+});
+
+test("a finger held past the tap window only lets the block go", () => {
+  const s = createTouches();
+  down(s, 0);
+  touchTick(s, TOUCH.hold);
+  assert.deepEqual(touchUp(s, { id: 1, t: TOUCH.flick + 0.02 }), [["release", "blockLeft"]]);
 });
 
 test("two fingers held still are a high guard", () => {
