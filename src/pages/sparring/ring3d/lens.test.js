@@ -9,7 +9,8 @@ for (const x of [-130, -40, 0, 75, 130])
   for (const rot of [-9, 0, 4, 9])
     for (const zoom of [0.82, 0.918, 1])
       for (const pan of [0, 300, -1700, 5000])
-        for (const at of [-130, 0, 14]) heads.push({ camera: { x, rot }, zoom, pan, at, offset: [x / 20, -rot] });
+        for (const at of [-130, 0, 14])
+          for (const y of [0, -84]) heads.push({ camera: { x, y, rot }, zoom, pan, at, offset: [x / 20, -rot] });
 
 const near = (a, b, within) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < within, `${a} vs ${b}`);
 
@@ -37,6 +38,17 @@ test("leaning shows parallax: the far ropes slide less than he does", () => {
   };
   const slide = at(130) - at(0);
   assert.ok(slide > 20 && slide < 100, `far rope slid ${slide}`);
+});
+
+test("ducking lowers your eyes: he rises in view and the far ropes rise less", () => {
+  const at = (y, p) => {
+    const { head, ring } = lensFor({ camera: { x: 0, y, rot: 0 }, zoom: 1, pan: 0, at: 0, offset: [0, 0] });
+    return apply(ring, pinhole(head, p))[1];
+  };
+  const him = at(0, [0, 1.8, 0]) - at(-84, [0, 1.8, 0]);
+  const rope = at(0, [0, 1, -3.15]) - at(-84, [0, 1, -3.15]);
+  assert.ok(Math.abs(him - 84) < 1e-6, `he rose ${him}`);
+  assert.ok(rope > 10 && rope < 60, `far rope rose ${rope}`);
 });
 
 test("standing still, the feet sit where the 2D view puts them", () => {

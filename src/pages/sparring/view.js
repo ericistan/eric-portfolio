@@ -37,6 +37,11 @@ export const FEET = [720, 720];
 // The floor point he stands on: the middle of the shadow Boxer draws at (204, 522).
 export const STANDS = [FIGHTER.x + 204 * FIGHTER.scale, FIGHTER.y + 522 * FIGHTER.scale];
 const LEAN = { x: 130, rot: 9 };
+// Ring units the picture rises when you duck: your eyes drop about a head.
+const DUCK = { wide: 84, small: 46 };
+
+// Your hook, as [sideways from his head, drop, turn, size, speed] for each part of the swing.
+const HOOK = { wide: 0.025, until: 0.21, out: [360, 60, 30, 0.84, 60], hit: [84, 6, 78, 0.68, 60], through: [-150, 48, 104, 0.74, 20] };
 
 const easeOut = (t) => 1 - (1 - t) ** 3;
 // Eases toward a target, then lands on it, so a settled scene stops changing.
@@ -51,7 +56,7 @@ export const createView = (key = "stance") => ({
   pose: POSES[key],
   age: 1,
   time: 0,
-  camera: { x: 0, rot: 0 },
+  camera: { x: 0, y: 0, rot: 0 }, // y: how far the picture rises as you duck
   zoom: 1,
   shake: 0,
   at: 0, // how far he has drifted from the middle of your view
@@ -125,12 +130,19 @@ const gloveTarget = (side, f, half, small, hit) => {
   const size = small ? 0.5 : 0.92;
   const at = (x, y, rot, scale, rate) => ({ x: 720 + m * x, y, rot: -m * rot, scale: scale * size, rate });
 
+  // A hook swings out wide, comes round onto the side of his head and carries on across.
+  if (f.punching?.hand === side && f.punching.type === "hook" && f.punching.age < HOOK.until) {
+    const age = f.punching.age;
+    const [reach, drop, rot, scale, rate] = age < HOOK.wide ? HOOK.out : age < TIMING.land ? HOOK.hit : HOOK.through;
+    return { x: hit[0] + m * reach, y: hit[1] + drop, rot: -m * rot, scale: (small ? 0.7 : 1) * scale, rate };
+  }
   if (f.punching?.hand === side && f.punching.age < 0.13) {
     const [reach, drop, rot] = { jab: [64, 24, 14], cross: [64, 24, 24], hook: [96, 10, 66], uppercut: [34, 92, 4] }[f.punching.type];
     return { x: hit[0] + m * reach, y: hit[1] + drop, rot: -m * rot, scale: small ? 0.46 : 0.66, rate: 42 };
   }
   const held = f.punching ? null : f.holds.at(-1);
-  if (held === "elbows") return at(small ? 75 : 130, bottom - (small ? 190 : 210), -4, 1.05, 26);
+  // Ducked behind your guard: gloves up by your cheeks, elbows tucked under them.
+  if (held === "elbows") return at(small ? 100 : 205, bottom - (small ? 250 : 320), 3, 1.12, 26);
   // Wide enough apart that you can still read his hips between them.
   if (held === "highGuard") return at(small ? 135 : 310, bottom - (small ? 330 : 430), 8, 1.12, 26);
   if (held === (side === "left" ? "blockLeft" : "blockRight")) {
@@ -178,6 +190,9 @@ export const updateView = (v, f, dt, { half, reduced, intro = false }) => {
   const most = leanFor(half, v.zoom);
   v.camera.x = chase(v.camera.x, side * (reduced ? Math.max(30, most.x) : most.x), dt, 18);
   v.camera.rot = chase(v.camera.rot, reduced ? 0 : side * most.rot, dt, 18);
+  // Elbows down is a duck: your eyes drop, so he and the hall rise in your view.
+  const ducking = !f.result && !f.punching && f.holds.at(-1) === "elbows";
+  v.camera.y = chase(v.camera.y, ducking ? -(small ? DUCK.small : DUCK.wide) : 0, dt, ducking ? 16 : 11);
 
   // The lamp closes in on a tell and swings gold onto him while he's open.
   const telling = f.phase === "tell" || f.phase === "throw";
@@ -245,6 +260,6 @@ const rotateAbout = (deg, [x, y]) => {
 // Your head: the lean, the roll and the shake, applied to everything in the ring.
 // The 3D hall uses this too, so the fighter and the floor move as one.
 export const headMatrix = ({ camera, offset }) =>
-  compose(translate(camera.x + offset[0], offset[1]), rotateAbout(camera.rot, PIVOT));
+  compose(translate(camera.x + offset[0], (camera.y ?? 0) + offset[1]), rotateAbout(camera.rot, PIVOT));
 export const worldMatrix = (v) => compose(headMatrix(v), scaleAbout(v.zoom, FEET));
 export const worldTransform = (v) => `matrix(${worldMatrix(v).join(" ")})`;

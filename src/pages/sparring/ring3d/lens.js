@@ -19,7 +19,8 @@ const LAP = 4 * 1112;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 // zoom steps you back rather than narrowing the lens, so the ring keeps its depth.
-// A lean of camera.x ring units moves your head the distance that shifts him by that much.
+// A lean of camera.x ring units moves your head the distance that shifts him by that much,
+// and a duck of camera.y lowers your eyes the same way.
 export const headFor = ({ camera, zoom, pan }) => {
   const k = LENS.perMetre * zoom;
   const turn = (pan / LAP) * Math.PI * 2;
@@ -29,7 +30,7 @@ export const headFor = ({ camera, zoom, pan }) => {
   return {
     k,
     turn,
-    position: [side * cos + back * sin, LENS.eye, back * cos - side * sin],
+    position: [side * cos + back * sin, LENS.eye + (camera.y ?? 0) / k, back * cos - side * sin],
     right: [cos, 0, -sin],
     forward: [-sin, 0, -cos],
   };
