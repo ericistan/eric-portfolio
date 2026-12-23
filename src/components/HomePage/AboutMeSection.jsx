@@ -44,7 +44,7 @@ export const AboutMeSectionDefaults = {
   milestones: [
     {
       year: "2025–now",
-      label: "Zenko.gg",
+      label: "Zenko",
       heading: "Part-time design engineer",
       description:
         "I joined on UX/UI and took on the front-end as well. I design in Paper.design, write the Storybook stories, and ship to production in React every week.",

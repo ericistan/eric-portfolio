@@ -195,7 +195,7 @@ export const HeroSectionDefaults = {
     alt: "working code.",
   },
   description:
-    "I design products in Paper or Figma, then build them through to the PR. These days that's at Zenko.gg.",
+    "I design products in Paper or Figma, then build them through to the PR. These days that's at Zenko, a US esports startup.",
   buttons: [
     {
       title: "See my work",

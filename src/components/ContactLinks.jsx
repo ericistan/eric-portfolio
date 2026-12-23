@@ -104,7 +104,7 @@ export const ContactLinksDefaults = {
     },
     fullName: "Eric Tan",
     tagline: "Design engineer · Singapore",
-    bio: "Design Engineer at Zenko.gg. I design and build products.",
+    bio: "Design Engineer at Zenko. I design and build products.",
   },
   email: {
     title: "Email",
